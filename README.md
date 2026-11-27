@@ -22,3 +22,8 @@ El filtrado ocurre en el servidor: los datos promocionales nunca llegan al naveg
 ## Extras
 - **QR** en cada ficha de producto, que lleva a la página del producto en la tienda web.
 - **Protector de pantalla**: tras `IDLE_SECONDS` sin uso vuelve al inicio, recarga el catálogo y rota fotos de productos; un toque lo cierra.
+
+## Obtener las credenciales
+1. En partners.tiendanube.com crear una app con permiso de lectura de productos (y categorías) y anotar App ID y Client Secret.
+2. Abrir `https://www.tiendanube.com/apps/APP_ID/authorize`, aceptar, y copiar el `code` de la URL a la que redirige.
+3. `node scripts/get-token.js APP_ID CLIENT_SECRET CODIGO` → imprime `TN_STORE_ID` y `TN_ACCESS_TOKEN` para el `.env`.
