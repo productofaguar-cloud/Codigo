@@ -65,15 +65,38 @@ async function openProduct(id) {
   modal.replaceChildren(el('div', { class: 'sheet' },
     el('button', { class: 'x', onclick: () => (modal.hidden = true) }, '✕'),
     el('div', { class: 'gal' }, main, p.images.length > 1 ? thumbs : null),
-    el('div', {}, el('h2', {}, p.name), price, opts, el('div', { class: 'desc' }, p.description))));
+    el('div', {}, el('h2', {}, p.name), price, opts, el('div', { class: 'desc' }, p.description), qrBlock(p.url))));
   modal.hidden = false;
 }
+function qrBlock(url) {
+  if (!url || typeof qrcode === 'undefined') return null;
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const box = el('div', { class: 'qr' }); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  box.append(el('span', {}, 'Escaneá para ver este producto en la web'));
+  return box;
+}
+
+// Protector de pantalla: fotos de productos en rotación. Un toque lo cierra.
+const saver = $('#saver'); let saverTimer;
+function startSaver() {
+  const pics = data.products.filter((p) => p.image).sort(() => Math.random() - 0.5).slice(0, 30);
+  saver.replaceChildren(...pics.map((p) => el('img', { src: p.image, alt: '' })),
+    pics.length ? null : el('div', { class: 'brand' }, 'BRAVO ', el('span', {}, 'JEANS')),
+    el('div', { class: 'msg' }, 'Tocá la pantalla para explorar'));
+  saver.hidden = false;
+  const imgs = [...saver.querySelectorAll('img')]; let i = 0;
+  const next = () => { imgs.forEach((m) => m.classList.remove('on')); imgs[i++ % imgs.length]?.classList.add('on'); };
+  next(); saverTimer = setInterval(next, 4000);
+}
+function stopSaver() { if (!saver.hidden) { saver.hidden = true; clearInterval(saverTimer); } }
+saver.addEventListener('pointerdown', (e) => { e.stopPropagation(); stopSaver(); bump(); });
+
 modal.onclick = (e) => { if (e.target === modal) modal.hidden = true; };
 $('#home').onclick = () => { path = []; query = ''; search.value = ''; modal.hidden = true; render(); scrollTo(0, 0); };
 search.oninput = () => { query = search.value.trim(); render(); };
 
 // Vuelve al inicio si nadie toca la pantalla; refresca el catálogo en cada vuelta.
-const bump = () => { clearTimeout(idleTimer); idleTimer = setTimeout(async () => { $('#home').click(); await load().catch(() => {}); }, idleMs); };
+const bump = () => { clearTimeout(idleTimer); idleTimer = setTimeout(async () => { $('#home').click(); await load().catch(() => {}); startSaver(); }, idleMs); };
 ['pointerdown', 'keydown', 'scroll'].forEach((ev) => addEventListener(ev, bump, { passive: true }));
 setInterval(() => load().catch(() => {}), 5 * 60_000);
 load().then(bump);

@@ -40,7 +40,7 @@ function normalizeTN(p, cfg) {
     };
   });
   return {
-    id: String(p.id), name: lang(p.name), description: text(lang(p.description)),
+    id: String(p.id), url: p.canonical_url || '', name: lang(p.name), description: text(lang(p.description)),
     images: (p.images || []).map((i) => i.src), categories: (p.categories || []).map((c) => c.id),
     categoryNames: Object.fromEntries((p.categories || []).map((c) => [c.id, { name: lang(c.name), parent: c.parent }])),
     variants,
@@ -48,7 +48,7 @@ function normalizeTN(p, cfg) {
 }
 
 function normalizeDemo(p) {
-  return { id: p.id, name: p.name, description: text(p.description), images: p.images || [], categories: p.categories,
+  return { id: p.id, url: p.product_url || '', name: p.name, description: text(p.description), images: p.images || [], categories: p.categories,
     variants: p.variants.map((v) => ({ options: v.properties || {}, price: Number(v.price.amount),
       stock: v.stock ?? Infinity, discounted: false })) };
 }
@@ -97,7 +97,7 @@ export function createCatalog(cfg, root) {
     detail: (id) => {
       const p = state.products.get(id);
       if (!p) return null;
-      return { id: p.id, name: p.name, description: p.description.slice(0, 900), images: p.images,
+      return { id: p.id, url: p.url, name: p.name, description: p.description.slice(0, 900), images: p.images,
         variants: p.variants.map((v) => ({ options: v.options, price: v.price, available: v.stock > 0 })) };
     },
   };

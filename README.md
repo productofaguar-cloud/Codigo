@@ -18,3 +18,7 @@ El filtrado ocurre en el servidor: los datos promocionales nunca llegan al naveg
 2. `cp .env.example .env` y completar.
 3. `npm start` en una PC/mini-PC del local (o hosting con Node 18+), y abrir `http://localhost:3000` en Chrome modo kiosco:
    `chrome --kiosk --app=http://localhost:3000`
+
+## Extras
+- **QR** en cada ficha de producto, que lleva a la página del producto en la tienda web.
+- **Protector de pantalla**: tras `IDLE_SECONDS` sin uso vuelve al inicio, recarga el catálogo y rota fotos de productos; un toque lo cierra.
