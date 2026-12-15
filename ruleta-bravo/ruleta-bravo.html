@@ -12,7 +12,7 @@
   .demo-header{background:#000;color:#fff;padding:18px;text-align:center;letter-spacing:.2em;font-size:12px;font-weight:600}
   .demo-body{max-width:1100px;margin:40px auto;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:0 20px}
   .demo-body div{aspect-ratio:3/4;background:#e4e4e0;border-radius:6px}
-  .demo-reopen{position:fixed;left:16px;bottom:16px;font:600 12px Montserrat;padding:10px 16px;border-radius:40px;border:1px solid #000;background:#fff;cursor:pointer;z-index:5}
+  .demo-reopen{position:fixed;right:16px;bottom:16px;font:600 12px Montserrat;padding:10px 16px;border-radius:40px;border:1px solid #000;background:#fff;cursor:pointer;z-index:5}
 </style>
 </head>
 <body>
@@ -92,6 +92,27 @@
   #bravo-ruleta .br-fine{font-size:10.5px;text-align:center;color:#8a8880;margin-top:12px;line-height:1.5}
   #bravo-ruleta #br-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100000}
 
+  #bravo-ruleta-cupon{position:fixed;left:14px;bottom:14px;z-index:99990;display:none;font-family:Montserrat,sans-serif}
+  #bravo-ruleta-cupon *{box-sizing:border-box}
+  #bravo-ruleta-cupon .brc-pill{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:40px;border:1.5px solid #F0D49A;
+    background:linear-gradient(135deg,#9B1B2B,#6E0F1C);color:#fff6e3;cursor:pointer;font:700 12px Montserrat,sans-serif;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);animation:br-pulse 2s ease-in-out infinite}
+  #bravo-ruleta-cupon .brc-pill b{letter-spacing:.08em}
+  #bravo-ruleta-cupon .brc-t{color:#F0D49A;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  #bravo-ruleta-cupon .brc-card{display:none;position:relative;width:min(300px,calc(100vw - 28px));margin-bottom:10px;padding:18px 16px 16px;
+    text-align:center;background:#fffaf2;border:1px solid #E9C97F;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);color:#5E0E19}
+  #bravo-ruleta-cupon.is-open .brc-card{display:block}
+  #bravo-ruleta-cupon .brc-card span,#bravo-ruleta-cupon .brc-card small,#bravo-ruleta-cupon .brc-card b,#bravo-ruleta-cupon .brc-card strong{display:block}
+  #bravo-ruleta-cupon .brc-x{position:absolute;top:8px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#f3e9d6;color:#5E0E19;cursor:pointer;font-size:13px;line-height:1}
+  #bravo-ruleta-cupon small{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8F1526}
+  #bravo-ruleta-cupon .brc-title{margin:6px 0 8px;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;line-height:1.1;font-weight:700}
+  #bravo-ruleta-cupon strong{padding:8px;border-radius:8px;background:linear-gradient(135deg,#9B1B2B,#6E0F1C);color:#fff6e3;
+    font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;letter-spacing:.1em;font-weight:700}
+  #bravo-ruleta-cupon .brc-note{margin:6px 0 10px;font-size:10.5px;line-height:1.4;color:#6b5a52}
+  #bravo-ruleta-cupon .brc-left{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  #bravo-ruleta-cupon .brc-big{font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;line-height:1.05;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+  #bravo-ruleta-cupon .brc-copy{width:100%;padding:12px;border-radius:40px;border:2px solid #8F1526;background:#8F1526;color:#fff6e3;cursor:pointer;font:700 12px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+  #bravo-ruleta-cupon .brc-copy:hover{background:#F0D49A;border-color:#F0D49A;color:#5E0E19}
   @keyframes br-fade{from{opacity:0}to{opacity:1}}
   @keyframes br-pop{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
   @keyframes br-pulse{0%,100%{box-shadow:0 0 0 0 rgba(201,162,77,.55)}50%{box-shadow:0 0 0 8px rgba(201,162,77,0)}}
@@ -165,6 +186,22 @@
   <canvas id="br-confetti"></canvas>
 </div>
 
+<div id="bravo-ruleta-cupon" aria-live="polite">
+  <div class="brc-card">
+    <button class="brc-x" type="button" aria-label="Cerrar" id="brc-x">✕</button>
+    <small>⏳ Tu cupón de las fiestas</small>
+    <b class="brc-title" id="brc-title"></b>
+    <strong id="brc-code">—</strong>
+    <span class="brc-note" id="brc-note"></span>
+    <span class="brc-left">Te quedan</span>
+    <span class="brc-big" id="brc-big">00:00:00</span>
+    <button class="brc-copy" type="button" id="brc-copy">Copiar cupón</button>
+  </div>
+  <button class="brc-pill" type="button" id="brc-pill" aria-label="Ver mi cupón">
+    <span>🎁</span><b id="brc-mini-code"></b><span class="brc-t" id="brc-mini-time"></span>
+  </button>
+</div>
+
 <script>
 (function () {
   /* ════════════════════ CONFIGURACIÓN ════════════════════
@@ -216,12 +253,12 @@
 
   /* ───── Abrir / cerrar ───── */
   function open() {
-    root.classList.add('is-open'); document.body.style.overflow = 'hidden';
+    root.classList.add('is-open'); document.body.style.overflow = 'hidden'; ocultarCupon();
     startSnow(); drawWheel(0);
   }
   function close(snooze) {
     root.classList.remove('is-open'); document.body.style.overflow = '';
-    stopSnow(); stopTimer(); cancelAnimationFrame(rafId);
+    stopSnow(); stopTimer(); cancelAnimationFrame(rafId); mostrarCupon();
     if (snooze && !played) { var s = lsGet() || {}; s.hasta = Date.now() + CONFIG.DIAS_SIN_MOLESTAR * 864e5; lsSet(s); }
   }
   root.addEventListener('click', function (e) { if (e.target.closest('[data-br-close]')) close(true); });
@@ -263,11 +300,13 @@
            pagina: location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop' })
       .then(function (r) {
         btn.disabled = false; btn.textContent = 'Quiero participar';
-        lsSet({ email: m, nombre: n });
-        if (r && r.yaParticipo) {                    // ese email ya jugó antes
-          var p = PREMIOS.filter(function (x) { return x.label.replace('\n', ' ') === r.premio; })[0];
-          played = true; return showResult(p || PREMIOS[0], true, r.cupon);
+        if (r && r.yaParticipo) {                    // ese email ya jugó antes (quizás en otro dispositivo)
+          var p = PREMIOS.filter(function (x) { return x.label.replace('\n', ' ') === r.premio; })[0] || PREMIOS[0];
+          var cup = r.cupon || p.cupon || '';
+          lsSet({ email: m, nombre: n, premio: r.premio, cupon: cup, titulo: p.titulo || '', vence: p.vence || '', ganado: r.ganado || Date.now() });
+          played = true; return showResult(p, true, cup);
         }
+        lsSet({ email: m, nombre: n });
         $('#br-name').textContent = n; show('#br-step-wheel'); drawWheel(rot);
       });
   });
@@ -346,7 +385,7 @@
     lastIdx = idxAtPointer(rot);
     cancelAnimationFrame(rafId);
     // guardamos el resultado ya mismo (si cierran la pestaña, no pueden volver a girar)
-    lsSet({ email: user.email, nombre: user.nombre, premio: p.label.replace('\n', ' ') });
+    lsSet({ email: user.email, nombre: user.nombre, premio: p.label.replace('\n', ' '), cupon: p.cupon || '', titulo: p.titulo || '', vence: p.vence || '', ganado: Date.now() });
     post({ action: 'premio', email: user.email, premio: p.label.replace('\n', ' '), cupon: p.cupon });
 
     (function frame(now) {
@@ -403,7 +442,6 @@
     var st = lsGet() || {}, fin = 0;
     if (CONFIG.VENCIMIENTO_FIJO) fin = Date.parse(CONFIG.VENCIMIENTO_FIJO) || 0;
     else {
-      if (!repetido) { st.ganado = Date.now(); lsSet(st); }            // arranca el reloj al mostrar el cupón
       if (st.ganado) fin = st.ganado + CONFIG.HORAS_VIGENCIA * 36e5;
     }
     var el = $('#br-timer'), sub = $('#br-urgent-sub');
@@ -419,6 +457,40 @@
     }
     tick(); timerId = setInterval(tick, 1000);
   }
+
+  /* ───── Cartelito flotante con el cupón (para quien ya jugó) ───── */
+  var cuponId = 0, cuponEl = document.getElementById('bravo-ruleta-cupon');
+  function finCupon(st) {
+    if (CONFIG.VENCIMIENTO_FIJO) return Date.parse(CONFIG.VENCIMIENTO_FIJO) || 0;
+    return st.ganado ? st.ganado + CONFIG.HORAS_VIGENCIA * 36e5 : 0;
+  }
+  function ocultarCupon() { clearInterval(cuponId); cuponEl.style.display = 'none'; }
+  function mostrarCupon() {
+    clearInterval(cuponId);
+    var st = lsGet() || {}, fin = finCupon(st);
+    if (!st.cupon || !fin || fin <= Date.now()) { cuponEl.style.display = 'none'; return; }   // sin cupón o ya vencido: no se muestra
+    document.getElementById('brc-code').textContent = st.cupon;
+    document.getElementById('brc-mini-code').textContent = st.cupon;
+    document.getElementById('brc-title').textContent = st.titulo ? '¡Ganaste ' + st.titulo + '!' : '¡Tenés un cupón!';
+    document.getElementById('brc-note').textContent = st.vence || '';
+    cuponEl.style.display = 'block';
+    function pad(x) { return (x < 10 ? '0' : '') + x; }
+    function tick() {
+      var ms = fin - Date.now();
+      if (ms <= 0) { ocultarCupon(); return; }
+      var t = pad(Math.floor(ms / 36e5)) + ':' + pad(Math.floor(ms % 36e5 / 6e4)) + ':' + pad(Math.floor(ms % 6e4 / 1e3));
+      document.getElementById('brc-big').textContent = t;
+      document.getElementById('brc-mini-time').textContent = t;
+    }
+    tick(); cuponId = setInterval(tick, 1000);
+  }
+  document.getElementById('brc-pill').addEventListener('click', function () { cuponEl.classList.toggle('is-open'); });
+  document.getElementById('brc-x').addEventListener('click', function () { cuponEl.classList.remove('is-open'); });
+  document.getElementById('brc-copy').addEventListener('click', function () {
+    var b = this, code = document.getElementById('brc-code').textContent;
+    function ok() { b.textContent = '¡Copiado! ✓'; setTimeout(function () { b.textContent = 'Copiar cupón'; }, 2000); }
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(ok, ok); else ok();
+  });
 
   /* ───── Confetti (dorado, crema, bordó y verde) ───── */
   function confetti() {
@@ -462,6 +534,7 @@
   if (params.get('ruleta') === 'reset') { try { localStorage.removeItem(KEY); } catch (e) {} }
   var saved = lsGet();
   var bloqueado = saved && (saved.premio || (saved.hasta && saved.hasta > Date.now()));
+  if (saved && saved.premio) mostrarCupon();       // ya jugó: sólo el cartelito con su cupón y las horas que le quedan
   if (params.get('ruleta') === '1' || !bloqueado) {
     setTimeout(function () { open(); rafId = requestAnimationFrame(loop); }, params.get('ruleta') === '1' ? 0 : CONFIG.DELAY_MS);
   }

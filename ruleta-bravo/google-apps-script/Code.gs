@@ -2,22 +2,29 @@
  * @OnlyCurrentDoc
  * (Esa línea limita el permiso a ESTA planilla; evita el aviso de "app bloqueada".)
  *
- * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets
+ * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets  (v2)
  *
- * CÓMO INSTALAR (5 minutos):
+ * ── SI YA TENÉS LA VERSIÓN ANTERIOR INSTALADA ──
+ * 1. Extensiones > Apps Script: borrá todo el código y pegá este archivo completo. Guardá.
+ * 2. Implementar > Administrar implementaciones > ícono del lápiz > Versión: "Nueva versión" > Implementar.
+ *    (La URL /exec NO cambia: no hace falta tocar nada en la ruleta.)
+ * 3. Tu planilla y tus filas actuales se conservan. El script agrega solo la columna nueva
+ *    "Premio ganado el" y funciona aunque las columnas estén en otro orden.
+ *
+ * ── INSTALACIÓN DESDE CERO ──
  * 1. Creá una planilla nueva en Google Drive (ej: "Base de clientes - Ruleta").
- * 2. Menú: Extensiones > Apps Script. Borrá lo que haya y pegá este archivo completo.
- * 3. Implementar > Nueva implementación > Tipo: "Aplicación web".
+ * 2. Extensiones > Apps Script. Pegá este archivo completo.
+ * 3. Implementar > Nueva implementación > Tipo "Aplicación web":
  *      - Ejecutar como: Yo
  *      - Quién tiene acceso: Cualquier persona
  * 4. Autorizá los permisos y copiá la URL que termina en /exec.
- * 5. Pegá esa URL en CONFIG.SCRIPT_URL dentro de ruleta-bravo.html.
- *
- * Si modificás este código, tenés que hacer "Administrar implementaciones > Editar > Nueva versión".
+ * 5. Pegala en CONFIG.SCRIPT_URL dentro del código de la ruleta.
  */
 
 const HOJA = 'Clientes';
-const COLUMNAS = ['Fecha', 'Nombre', 'Apellido', 'Email', 'Acepta novedades', 'Premio', 'Cupón', 'Página', 'Dispositivo'];
+// Columnas que usa el script. Se buscan por su título, así que el orden no importa
+// y podés agregar columnas propias a la derecha sin romper nada.
+const COLUMNAS = ['Fecha', 'Nombre', 'Apellido', 'Email', 'Premio', 'Cupón', 'Premio ganado el', 'Página', 'Dispositivo'];
 
 function doPost(e) {
   const lock = LockService.getScriptLock();
@@ -25,8 +32,9 @@ function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
     const sheet = obtenerHoja_();
-    if (data.action === 'registro') return json_(registrar_(sheet, data));
-    if (data.action === 'premio') return json_(guardarPremio_(sheet, data));
+    const col = columnas_(sheet);
+    if (data.action === 'registro') return json_(registrar_(sheet, col, data));
+    if (data.action === 'premio') return json_(guardarPremio_(sheet, col, data));
     return json_({ ok: false, error: 'accion_invalida' });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
@@ -37,54 +45,83 @@ function doPost(e) {
 
 // Para probar la URL desde el navegador
 function doGet() {
-  return json_({ ok: true, servicio: 'ruleta-bravo' });
+  return json_({ ok: true, servicio: 'ruleta-bravo', version: 2 });
 }
 
-function registrar_(sheet, d) {
+function registrar_(sheet, col, d) {
   const email = String(d.email || '').trim().toLowerCase();
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'email_invalido' };
 
-  const fila = buscarFila_(sheet, email);
+  const fila = buscarFila_(sheet, col, email);
   if (fila > 0) {
-    // Ya participó: devolvemos su premio para no dejarlo jugar dos veces
-    const premio = sheet.getRange(fila, 6).getValue();
-    const cupon = sheet.getRange(fila, 7).getValue();
+    // Ya participó: devolvemos su premio y cuándo lo ganó, para no dejarlo jugar dos veces
+    // y para que la cuenta regresiva siga corriendo aunque entre desde otro dispositivo.
+    const premio = sheet.getRange(fila, col['Premio']).getValue();
     const yaJugo = premio !== '' && premio !== 'Pendiente';
-    return { ok: true, yaParticipo: yaJugo, premio: yaJugo ? premio : null, cupon: yaJugo ? cupon : null };
+    if (!yaJugo) return { ok: true, yaParticipo: false };
+    const ganado = sheet.getRange(fila, col['Premio ganado el']).getValue();
+    return {
+      ok: true,
+      yaParticipo: true,
+      premio: premio,
+      cupon: sheet.getRange(fila, col['Cupón']).getValue(),
+      ganado: ganado instanceof Date ? ganado.getTime() : null
+    };
   }
 
-  sheet.appendRow([
-    new Date(),
-    limpiar_(d.nombre),
-    limpiar_(d.apellido),
-    email,
-    d.novedades === undefined ? '' : (d.novedades ? 'Sí' : 'No'),
-    'Pendiente',
-    '',
-    limpiar_(d.pagina),
-    limpiar_(d.dispositivo)
-  ]);
+  const nueva = new Array(sheet.getLastColumn()).fill('');
+  nueva[col['Fecha'] - 1] = new Date();
+  nueva[col['Nombre'] - 1] = limpiar_(d.nombre);
+  nueva[col['Apellido'] - 1] = limpiar_(d.apellido);
+  nueva[col['Email'] - 1] = email;
+  nueva[col['Premio'] - 1] = 'Pendiente';
+  nueva[col['Página'] - 1] = limpiar_(d.pagina);
+  nueva[col['Dispositivo'] - 1] = limpiar_(d.dispositivo);
+  sheet.appendRow(nueva);
   return { ok: true, yaParticipo: false };
 }
 
-function guardarPremio_(sheet, d) {
+function guardarPremio_(sheet, col, d) {
   const email = String(d.email || '').trim().toLowerCase();
-  const fila = buscarFila_(sheet, email);
+  const fila = buscarFila_(sheet, col, email);
   if (fila < 0) return { ok: false, error: 'no_registrado' };
+
+  const celdaPremio = sheet.getRange(fila, col['Premio']);
   // Sólo se escribe una vez: evita que se pise el premio
-  if (sheet.getRange(fila, 6).getValue() !== 'Pendiente') return { ok: true, sinCambios: true };
-  sheet.getRange(fila, 6, 1, 2).setValues([[limpiar_(d.premio), limpiar_(d.cupon)]]);
-  return { ok: true };
+  if (celdaPremio.getValue() !== 'Pendiente') {
+    const g = sheet.getRange(fila, col['Premio ganado el']).getValue();
+    return { ok: true, sinCambios: true, ganado: g instanceof Date ? g.getTime() : null };
+  }
+  const ahora = new Date();
+  celdaPremio.setValue(limpiar_(d.premio));
+  sheet.getRange(fila, col['Cupón']).setValue(limpiar_(d.cupon));
+  sheet.getRange(fila, col['Premio ganado el']).setValue(ahora).setNumberFormat('dd/mm/yyyy hh:mm:ss');
+  return { ok: true, ganado: ahora.getTime() };
 }
 
-function buscarFila_(sheet, email) {
+function buscarFila_(sheet, col, email) {
   const ultima = sheet.getLastRow();
   if (ultima < 2) return -1;
-  const emails = sheet.getRange(2, 4, ultima - 1, 1).getValues();
+  const emails = sheet.getRange(2, col['Email'], ultima - 1, 1).getValues();
   for (let i = 0; i < emails.length; i++) {
     if (String(emails[i][0]).toLowerCase() === email) return i + 2;
   }
   return -1;
+}
+
+// Devuelve { 'Título': nºColumna } y agrega a la derecha las columnas que falten.
+function columnas_(sheet) {
+  let titulos = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0].map(String);
+  COLUMNAS.forEach(function (c) {
+    if (titulos.indexOf(c) < 0) {
+      const n = titulos.length + 1;
+      sheet.getRange(1, n).setValue(c).setFontWeight('bold').setBackground('#000000').setFontColor('#E9F46C');
+      titulos.push(c);
+    }
+  });
+  const map = {};
+  titulos.forEach(function (t, i) { if (t && !(t in map)) map[t] = i + 1; });
+  return map;
 }
 
 function obtenerHoja_() {
@@ -96,6 +133,7 @@ function obtenerHoja_() {
     sheet.getRange(1, 1, 1, COLUMNAS.length).setFontWeight('bold').setBackground('#000000').setFontColor('#E9F46C');
     sheet.setFrozenRows(1);
     sheet.getRange('A:A').setNumberFormat('dd/mm/yyyy hh:mm');
+    sheet.getRange('G:G').setNumberFormat('dd/mm/yyyy hh:mm:ss');
   }
   return sheet;
 }
