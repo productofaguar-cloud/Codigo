@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Ruleta BRAVO · Local</title>
+<meta name="claude:search" content="Ruleta de premios en pantalla completa para pantalla táctil vertical de un local de ropa. La persona toca la ruleta, gira y obtiene una promoción física que muestra en caja. Diseño navideño en bordó, crema y dorado. También conocida como wheel of fortune o ruleta de promos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&family=Cormorant+Garamond:ital,wght@600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden;background:#5E0E19;font-family:Montserrat,sans-serif;color:#FBF3E4;
+    user-select:none;-webkit-user-select:none;touch-action:manipulation;overscroll-behavior:none}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+    padding:clamp(16px,3.5vh,48px) 5vw clamp(16px,3.5vh,48px);
+    background:radial-gradient(circle at 50% 45%,#9B1B2B 0%,#6E0F1C 55%,#4a0a13 100%)}
+  #snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .brand{position:relative;text-align:center}
+  .brand b{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(44px,8vh,96px);letter-spacing:.28em;margin-right:-.28em;line-height:1;color:#F0D49A}
+  .brand span{display:inline-block;margin-top:1.2vh;font-size:clamp(11px,1.7vh,20px);font-weight:700;letter-spacing:.24em;text-transform:uppercase;
+    color:#F0D49A;border:1px solid rgba(240,212,154,.55);border-radius:6px;padding:.9vh 1.6vh}
+  h1{position:relative;margin:0;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;
+    font-size:clamp(34px,6vh,76px);line-height:1.05}
+  h1 em{font-style:italic;color:#F0D49A}
+  .wheel-wrap{position:relative;width:min(88vw,52vh);aspect-ratio:1;flex:none}
+  #wheel{width:100%;height:100%;display:block;filter:drop-shadow(0 14px 22px rgba(0,0,0,.4))}
+  .pointer{position:absolute;left:50%;top:-4%;width:9%;margin-left:-4.5%;transform-origin:50% 14%;z-index:2;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+  .hub{position:absolute;left:50%;top:50%;width:19%;height:19%;transform:translate(-50%,-50%);border-radius:50%;
+    background:#5E0E19;border:.7vh solid #F0D49A;display:flex;align-items:center;justify-content:center;
+    color:#F0D49A;font-weight:800;font-size:clamp(10px,1.8vh,24px);letter-spacing:.08em;pointer-events:none;box-shadow:0 0 0 .6vh #4a0a13}
+  .btn{position:relative;width:min(80vw,640px);font:800 clamp(20px,3.2vh,40px) Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;
+    padding:2.4vh 3vh;border-radius:80px;border:3px solid #F0D49A;background:#F0D49A;color:#5E0E19;cursor:pointer;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);animation:pulse 1.8s ease-in-out infinite}
+  .btn:active{transform:scale(.97)}
+  .btn:disabled{opacity:.6;animation:none}
+  .hint{position:relative;margin:0;font-size:clamp(12px,1.9vh,22px);color:#e8c9ce;text-align:center}
+
+  /* Resultado */
+  #result{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.4vh;
+    padding:6vh 7vw;text-align:center;background:radial-gradient(circle at 50% 40%,#9B1B2B 0%,#5E0E19 70%,#3d0710 100%);animation:fade .5s ease}
+  #result.is-open{display:flex}
+  #result .badge{width:clamp(90px,15vh,180px);height:clamp(90px,15vh,180px);border-radius:50%;background:#F0D49A;display:flex;align-items:center;
+    justify-content:center;font-size:clamp(46px,8vh,96px);animation:bounce 1s ease}
+  #result .badge.lose{background:#f3e9d6}
+  #result h2{margin:0;font-family:'Cormorant Garamond',Georgia,serif;font-size:clamp(44px,8.5vh,110px);line-height:1.02;color:#F0D49A}
+  #result p{margin:0;font-size:clamp(18px,2.9vh,36px);line-height:1.4;max-width:92%}
+  .prize{padding:2.6vh 4vw;border-radius:18px;border:2px solid rgba(240,212,154,.7);background:rgba(0,0,0,.18);font-weight:800;
+    font-size:clamp(20px,3.2vh,40px);letter-spacing:.04em;text-transform:uppercase;color:#FBF3E4}
+  .prize small{display:block;margin-top:1vh;font-size:clamp(13px,2vh,24px);font-weight:600;letter-spacing:.02em;text-transform:none;color:#e8c9ce}
+  .show{font-weight:800;color:#F0D49A;letter-spacing:.06em;text-transform:uppercase;font-size:clamp(16px,2.6vh,32px)!important}
+  #confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:11}
+  .bar{position:absolute;left:0;bottom:0;height:.8vh;background:#F0D49A;width:100%;transform-origin:left}
+
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes pulse{0%,100%{box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 0 rgba(240,212,154,.6)}50%{box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 22px rgba(240,212,154,0)}}
+  @keyframes bounce{0%{transform:scale(0)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="snow"></canvas>
+  <div class="brand"><b>BRAVO</b><span>✦ Regalos para las fiestas ✦</span></div>
+  <h1>Girá y ganá un <em>descuento</em></h1>
+  <div class="wheel-wrap">
+    <svg class="pointer" id="pointer" viewBox="0 0 34 44" aria-hidden="true">
+      <path d="M17 44 L2 16 A16 16 0 1 1 32 16 Z" fill="#F0D49A" stroke="#4a0a13" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="17" cy="15" r="5" fill="#8F1526"/>
+    </svg>
+    <canvas id="wheel" aria-label="Ruleta de promociones"></canvas>
+    <div class="hub">BRAVO</div>
+  </div>
+  <button class="btn" id="spin" type="button">¡Tocá para girar!</button>
+  <p class="hint">Un giro por persona · Promoción válida en este local</p>
+</div>
+
+<div id="result">
+  <div class="badge" id="badge">🎁</div>
+  <h2 id="r-title"></h2>
+  <div class="prize" id="r-prize"></div>
+  <p id="r-text"></p>
+  <p class="show" id="r-show"></p>
+  <button class="btn" id="again" type="button" style="animation:none">Listo</button>
+  <div class="bar" id="bar"></div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script>
+(function () {
+  /* ════════════════ CONFIGURACIÓN ════════════════ */
+  var CONFIG = {
+    GIRO_SEGUNDOS: 6,          // duración del giro
+    VOLVER_SEGUNDOS: 25,       // tras mostrar el resultado, vuelve solo a la ruleta (para el próximo cliente)
+    LEYENDA: 'Mostrá esta pantalla en caja'   // aviso que ve el cliente al ganar
+  };
+
+  /* Premios (promos físicas: sin cupones y sin envío gratis).
+     peso   = probabilidad de salir (no hace falta que sumen 100).
+     tamano = espacio visual del gajo.
+     detalle = condición que se muestra al ganar (vacío = sin letra chica). */
+  var PREMIOS = [
+    { titulo: '$15.000 OFF',           label: '$15.000 OFF\nDESDE $150.000', peso: 25, tamano: 60, bg: '#8F1526', fg: '#FBF3E4', detalle: 'En toda la tienda, con compras desde $150.000' },
+    { titulo: '25% OFF en pantalones', label: '25% OFF\nPANTALONES',         peso: 15, tamano: 50, bg: '#FBF3E4', fg: '#5E0E19', detalle: 'En pantalones y jeans' },
+    { titulo: '15% OFF en bermudas',   label: '15% OFF\nBERMUDAS',           peso: 20, tamano: 55, bg: '#1F4A38', fg: '#FBF3E4', detalle: 'En bermudas y shorts de baño' },
+    { titulo: '20% OFF en calzado',    label: '20% OFF\nCALZADO',            peso: 15, tamano: 50, bg: '#E9C97F', fg: '#5E0E19', detalle: 'En zapatillas, sandalias y calzado' },
+    { titulo: '',                      label: 'SUERTE\nLA PRÓXIMA',          peso: 25, tamano: 45, bg: '#3F3D38', fg: '#FBF3E4', detalle: '' },
+    { titulo: '30% OFF en accesorios', label: '30% OFF\nACCESORIOS',         peso: 15, tamano: 50, bg: '#ffffff', fg: '#8F1526', detalle: 'En accesorios, con compras desde $100.000' }
+  ];
+  /* ═════════════════════════════════════════════ */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var TAU = Math.PI * 2, rot = 0, spinning = false, kick = 0, lastIdx = -1, rafId = 0, backId = 0, barId = 0;
+  var cv = $('wheel'), ctx = cv.getContext('2d'), pointerEl = $('pointer');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var total = PREMIOS.reduce(function (a, p) { return a + p.tamano; }, 0), acc = 0;
+  PREMIOS.forEach(function (p) { p.a0 = acc / total * TAU; acc += p.tamano; p.a1 = acc / total * TAU; });
+
+  function elegir() {
+    var t = PREMIOS.reduce(function (a, p) { return a + p.peso; }, 0), r = Math.random() * t;
+    for (var i = 0; i < PREMIOS.length; i++) { r -= PREMIOS[i].peso; if (r < 0) return i; }
+    return 0;
+  }
+
+  function sizeCanvas() {
+    var s = cv.clientWidth || 340, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(s * d)) cv.width = cv.height = Math.round(s * d);
+    return cv.width;
+  }
+  function drawWheel(rotation, t) {
+    var S = sizeCanvas(), c = S / 2, R = S / 2 - S * 0.012, rim = S * 0.055, r = R - rim;
+    ctx.clearRect(0, 0, S, S);
+    ctx.beginPath(); ctx.arc(c, c, R, 0, TAU); ctx.fillStyle = '#4a0a13'; ctx.fill();
+    PREMIOS.forEach(function (p) {
+      ctx.beginPath(); ctx.moveTo(c, c); ctx.arc(c, c, r, p.a0 + rotation, p.a1 + rotation); ctx.closePath();
+      ctx.fillStyle = p.bg; ctx.fill(); ctx.lineWidth = S * 0.006; ctx.strokeStyle = '#F0D49A'; ctx.stroke();
+      var mid = (p.a0 + p.a1) / 2 + rotation, lines = p.label.split('\n');
+      var fs = Math.min(S * 0.052, (p.a1 - p.a0) * r * 0.26 / lines.length), libre = (r - S * 0.045) - S * 0.135;
+      ctx.save(); ctx.translate(c, c); ctx.rotate(mid);
+      ctx.fillStyle = p.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.font = '800 ' + fs + 'px Montserrat, sans-serif';
+      var w = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }));
+      if (w > libre) { fs *= libre / w; ctx.font = '800 ' + fs + 'px Montserrat, sans-serif'; }
+      lines.forEach(function (ln, i) { ctx.fillText(ln, r - S * 0.045, (i - (lines.length - 1) / 2) * fs * 1.1); });
+      ctx.restore();
+    });
+    var n = 24, blink = Math.floor((t || 0) / (spinning ? 110 : 520)) % 2;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * TAU, x = c + Math.cos(a) * (R - rim / 2), y = c + Math.sin(a) * (R - rim / 2);
+      ctx.beginPath(); ctx.arc(x, y, rim * 0.28, 0, TAU); ctx.fillStyle = (i + blink) % 2 === 0 ? '#F6DFA6' : '#8a5a4a'; ctx.fill();
+    }
+  }
+  function idxAtPointer(rotation) {
+    var a = ((-Math.PI / 2 - rotation) % TAU + TAU) % TAU;
+    for (var i = 0; i < PREMIOS.length; i++) if (a >= PREMIOS[i].a0 && a < PREMIOS[i].a1) return i;
+    return 0;
+  }
+  function idle(t) {
+    drawWheel(rot, t); kick *= 0.86; pointerEl.style.transform = 'rotate(' + (-kick * 22) + 'deg)';
+    rafId = requestAnimationFrame(idle);
+  }
+
+  var easeOut = function (x) { return 1 - Math.pow(1 - x, 4); };
+  function girar() {
+    if (spinning) return;
+    spinning = true; $('spin').disabled = true; $('spin').textContent = 'Girando…';
+    cancelAnimationFrame(rafId);
+    var p = PREMIOS[elegir()];
+    var target = p.a0 + (p.a1 - p.a0) * (0.12 + Math.random() * 0.76);
+    var start = rot, normal = (((-Math.PI / 2 - target - start) % TAU) + TAU) % TAU;
+    var end = start + (reduce ? 1 : 6 + Math.floor(Math.random() * 3)) * TAU + normal;
+    var dur = (reduce ? 0.6 : CONFIG.GIRO_SEGUNDOS) * 1000, t0 = performance.now();
+    lastIdx = idxAtPointer(rot);
+    (function frame(now) {
+      var k = Math.min((now - t0) / dur, 1);
+      rot = start + (end - start) * easeOut(k);
+      var idx = idxAtPointer(rot);
+      if (idx !== lastIdx) { lastIdx = idx; kick = 1; }
+      pointerEl.style.transform = 'rotate(' + (-kick * 22) + 'deg)'; kick *= 0.86;
+      drawWheel(rot, now);
+      if (k < 1) return requestAnimationFrame(frame);
+      setTimeout(function () { resultado(p); }, 700);
+    })(t0);
+  }
+  $('spin').addEventListener('click', girar);
+  cv.addEventListener('click', girar);
+
+  function resultado(p) {
+    var gano = !!p.titulo, res = $('result');
+    $('badge').textContent = gano ? '🎁' : '🎄'; $('badge').classList.toggle('lose', !gano);
+    $('r-title').textContent = gano ? '¡Ganaste!' : 'Casi casi…';
+    $('r-prize').style.display = gano ? '' : 'none';
+    $('r-prize').innerHTML = '';
+    if (gano) {
+      $('r-prize').appendChild(document.createTextNode(p.titulo));
+      if (p.detalle) { var s = document.createElement('small'); s.textContent = p.detalle; $('r-prize').appendChild(s); }
+    }
+    $('r-text').textContent = gano ? 'Disfrutá tu promo en tus compras de hoy.' : 'Esta vez no hubo premio, pero gracias por jugar. ¡Felices fiestas!';
+    $('r-show').textContent = gano ? CONFIG.LEYENDA : '';
+    res.classList.add('is-open');
+    if (gano) confetti();
+    var bar = $('bar'), ms = CONFIG.VOLVER_SEGUNDOS * 1000, t0 = performance.now();
+    cancelAnimationFrame(barId);
+    (function tick(now) {
+      var k = Math.min((now - t0) / ms, 1); bar.style.transform = 'scaleX(' + (1 - k) + ')';
+      if (k < 1) barId = requestAnimationFrame(tick);
+    })(t0);
+    clearTimeout(backId); backId = setTimeout(volver, ms);
+  }
+  function volver() {
+    clearTimeout(backId); cancelAnimationFrame(barId);
+    $('result').classList.remove('is-open');
+    spinning = false; $('spin').disabled = false; $('spin').textContent = '¡Tocá para girar!';
+    cancelAnimationFrame(rafId); rafId = requestAnimationFrame(idle);
+  }
+  $('again').addEventListener('click', volver);
+
+  function confetti() {
+    if (reduce) return;
+    var c = $('confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+    var cols = ['#F0D49A', '#fffaf2', '#8F1526', '#1F4A38', '#E9C97F'], ps = [];
+    for (var i = 0; i < 160; i++) ps.push({ x: c.width / 2, y: c.height * 0.4, vx: (Math.random() - .5) * 18, vy: -Math.random() * 17 - 4,
+      w: 6 + Math.random() * 7, h: 10 + Math.random() * 9, a: Math.random() * TAU, va: (Math.random() - .5) * .4, col: cols[i % cols.length] });
+    var f = 0;
+    (function step() {
+      g.clearRect(0, 0, c.width, c.height);
+      ps.forEach(function (p) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.col; g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); });
+      if (++f < 220) requestAnimationFrame(step); else g.clearRect(0, 0, c.width, c.height);
+    })();
+  }
+
+  /* Nieve de fondo */
+  (function () {
+    if (reduce) return;
+    var c = $('snow'), g = c.getContext('2d'), fl = [];
+    function fit() { c.width = c.clientWidth; c.height = c.clientHeight; }
+    fit(); window.addEventListener('resize', fit);
+    for (var i = 0; i < 50; i++) fl.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, s: .0004 + Math.random() * .0009, d: Math.random() * TAU });
+    (function step() {
+      g.clearRect(0, 0, c.width, c.height); g.fillStyle = 'rgba(255,255,255,.55)';
+      fl.forEach(function (p) { p.y += p.s; p.d += .02; p.x += Math.sin(p.d) * .0003; if (p.y > 1.01) { p.y = -.01; p.x = Math.random(); }
+        g.beginPath(); g.arc(p.x * c.width, p.y * c.height, p.r, 0, TAU); g.fill(); });
+      requestAnimationFrame(step);
+    })();
+  })();
+
+  /* Sin zoom ni menú contextual en la pantalla táctil */
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+  window.addEventListener('resize', function () { if (!spinning) drawWheel(rot); });
+
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { drawWheel(rot); });
+  rafId = requestAnimationFrame(idle);
+})();
+</script>
+</body>
+</html>
