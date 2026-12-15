@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruleta BRAVO · Prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Cormorant+Garamond:ital,wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Fondo de demo: simula la tienda. NO va en Tiendanube. */
+  body{margin:0;font-family:Montserrat,sans-serif;background:#f4f4f2;color:#000}
+  .demo-header{background:#000;color:#fff;padding:18px;text-align:center;letter-spacing:.2em;font-size:12px;font-weight:600}
+  .demo-body{max-width:1100px;margin:40px auto;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:0 20px}
+  .demo-body div{aspect-ratio:3/4;background:#e4e4e0;border-radius:6px}
+  .demo-reopen{position:fixed;right:16px;bottom:16px;font:600 12px Montserrat;padding:10px 16px;border-radius:40px;border:1px solid #000;background:#fff;cursor:pointer;z-index:5}
+</style>
+</head>
+<body>
+<div class="demo-header">PÁGINA DE LA TIENDA (DEMO)</div>
+<div class="demo-body"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+<button class="demo-reopen" onclick="BravoRuleta.reset()">↺ Reiniciar demo</button>
+
+<!-- ═══════════════ INICIO SNIPPET: copiar desde acá ═══════════════ -->
+<style>
+  #bravo-ruleta, #bravo-ruleta *{box-sizing:border-box}
+  #bravo-ruleta{--negro:#000;--blanco:#fffaf2;--lima:#F0D49A;--vino:#8F1526;--vino2:#5E0E19;--gris:#3F3D38;--rojo:#B5303A;
+    position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;
+    padding:16px;font-family:"Montserrat",sans-serif;color:var(--negro)}
+  #bravo-ruleta.is-open{display:flex}
+  #bravo-ruleta .br-overlay{position:absolute;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(3px);animation:br-fade .4s ease}
+  #bravo-ruleta .br-modal{position:relative;width:100%;max-width:440px;max-height:calc(100dvh - 24px);overflow:auto;
+    background:var(--blanco);border-radius:20px;box-shadow:0 30px 80px rgba(0,0,0,.5);animation:br-pop .55s cubic-bezier(.2,1.2,.3,1)}
+  #bravo-ruleta .br-head{position:relative;background:linear-gradient(135deg,#9B1B2B 0%,#6E0F1C 100%);padding:22px 24px 26px;text-align:center;color:#fff;overflow:hidden}
+  #bravo-ruleta .br-head canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  #bravo-ruleta .br-logo{position:relative;height:44px;width:auto;display:block;margin:0 auto 10px}
+  #bravo-ruleta .br-tag{position:relative;display:inline-block;font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--lima);border:1px solid rgba(240,212,154,.55);border-radius:4px;padding:6px 12px}
+  #bravo-ruleta .br-close{position:absolute;top:10px;right:10px;z-index:3;width:32px;height:32px;border-radius:50%;border:0;
+    background:rgba(255,255,255,.12);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+  #bravo-ruleta .br-close:hover{background:rgba(255,255,255,.25)}
+  #bravo-ruleta .br-body{padding:24px 26px 26px}
+  #bravo-ruleta h2{margin:0 0 6px;font-family:'Cormorant Garamond',Georgia,serif;font-size:34px;line-height:1.05;font-weight:600;color:var(--vino2);text-align:center}
+  #bravo-ruleta h2 em{font-style:italic;color:var(--vino)}
+  #bravo-ruleta .br-sub{margin:0 0 20px;text-align:center;font-size:13px;line-height:1.5;color:#55534d}
+  #bravo-ruleta .br-step{display:none}
+  #bravo-ruleta .br-step.is-active{display:block;animation:br-fade .4s ease}
+
+  #bravo-ruleta .br-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #bravo-ruleta label.br-f{display:block;margin-bottom:10px}
+  #bravo-ruleta label.br-f span{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;color:var(--gris)}
+  #bravo-ruleta input[type=text],#bravo-ruleta input[type=email]{width:100%;font:500 15px Montserrat,sans-serif;padding:13px 14px;
+    border:1.5px solid #e6d9c3;border-radius:8px;background:#fffdf8;outline:0;transition:.15s}
+  #bravo-ruleta input:focus{border-color:var(--vino);background:#fff;box-shadow:0 0 0 3px rgba(240,212,154,.8)}
+  #bravo-ruleta input.is-bad{border-color:var(--rojo);background:#fff6f6}
+  #bravo-ruleta .br-err{display:none;color:var(--rojo);font-size:11px;font-weight:600;margin-top:4px}
+  #bravo-ruleta .br-f.has-err .br-err{display:block}
+  #bravo-ruleta .br-check{display:flex;gap:10px;align-items:flex-start;font-size:11.5px;line-height:1.45;color:#55534d;margin:4px 0 16px;cursor:pointer}
+  #bravo-ruleta .br-check input{margin-top:2px;accent-color:#8F1526;width:16px;height:16px;flex:none}
+  #bravo-ruleta .br-hp{position:absolute;left:-9999px;opacity:0;height:0;overflow:hidden}
+
+  #bravo-ruleta .br-btn{display:block;width:100%;font:700 14px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;
+    padding:16px 20px;border-radius:40px;border:2px solid var(--vino);background:var(--vino);color:#fff6e3;cursor:pointer;transition:.18s}
+  #bravo-ruleta .br-btn:hover{background:var(--lima);border-color:var(--lima);color:var(--vino2)}
+  #bravo-ruleta .br-btn:disabled{opacity:.55;cursor:wait}
+  #bravo-ruleta .br-btn.br-sec{background:transparent;color:var(--vino);margin-top:10px}
+  #bravo-ruleta .br-btn.br-sec:hover{background:var(--vino);border-color:var(--vino);color:#fff6e3}
+  #bravo-ruleta .br-skip{display:block;margin:14px auto 0;background:none;border:0;font:500 12px Montserrat;color:#77756e;text-decoration:underline;cursor:pointer}
+
+  /* Ruleta */
+  #bravo-ruleta .br-wheel-wrap{position:relative;width:min(100%,340px);aspect-ratio:1;margin:0 auto 18px}
+  #bravo-ruleta #br-wheel{width:100%;height:100%;display:block;cursor:pointer;filter:drop-shadow(0 12px 18px rgba(0,0,0,.25))}
+  #bravo-ruleta .br-pointer{position:absolute;left:50%;top:-6px;width:34px;height:44px;margin-left:-17px;transform-origin:50% 14%;z-index:2;
+    filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
+  #bravo-ruleta .br-hub{position:absolute;left:50%;top:50%;width:19%;height:19%;transform:translate(-50%,-50%);border-radius:50%;
+    background:var(--vino2);border:4px solid var(--lima);display:flex;align-items:center;justify-content:center;
+    color:var(--lima);font-weight:800;font-size:clamp(9px,2.6vw,12px);letter-spacing:.08em;pointer-events:none;box-shadow:0 0 0 4px #4a0a13}
+
+  /* Resultado */
+  #bravo-ruleta .br-res-badge{width:76px;height:76px;margin:0 auto 12px;border-radius:50%;background:var(--lima);display:flex;align-items:center;justify-content:center;font-size:36px;animation:br-bounce 1s ease}
+  #bravo-ruleta .br-res-badge.is-lose{background:#f3e9d6}
+  #bravo-ruleta .br-coupon{position:relative;margin:4px 0 18px;padding:18px 16px;color:#fff6e3;border-radius:10px;text-align:center;border:1px solid rgba(240,212,154,.6);
+    background:radial-gradient(circle at 0 50%,#fffaf2 9px,transparent 10px),radial-gradient(circle at 100% 50%,#fffaf2 9px,transparent 10px),linear-gradient(135deg,#9B1B2B,#6E0F1C)}
+  #bravo-ruleta .br-coupon small{display:block;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--lima);font-weight:700;margin-bottom:6px}
+  #bravo-ruleta .br-coupon strong{display:block;font-family:'Cormorant Garamond',Georgia,serif;font-size:32px;letter-spacing:.1em;font-weight:700}
+  #bravo-ruleta .br-coupon em{display:block;font-style:normal;font-size:11px;color:#e8c9ce;margin-top:8px}
+  #bravo-ruleta .br-urgent{margin:0 0 12px;padding:12px 14px;border-radius:10px;text-align:center;color:var(--vino2);
+    background:linear-gradient(135deg,#F8E4B0,#E9C97F);border:1px solid #C9A24D;animation:br-pulse 1.8s ease-in-out infinite}
+  #bravo-ruleta .br-urgent span{display:block}
+  #bravo-ruleta .br-urgent-top{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+  #bravo-ruleta .br-timer{font-family:'Cormorant Garamond',Georgia,serif;font-size:44px;line-height:1.05;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin:2px 0}
+  #bravo-ruleta .br-urgent-sub{font-size:11px;font-weight:600;opacity:.85}
+  #bravo-ruleta .br-fine{font-size:10.5px;text-align:center;color:#8a8880;margin-top:12px;line-height:1.5}
+  #bravo-ruleta #br-confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100000}
+
+  #bravo-ruleta-cupon{position:fixed;left:14px;bottom:120px;z-index:2147483647;display:none;font-family:Montserrat,sans-serif}
+  #bravo-ruleta-cupon *{box-sizing:border-box}
+  #bravo-ruleta-cupon .brc-pill{display:flex;align-items:center;gap:8px;padding:10px 16px;border-radius:40px;border:1.5px solid #F0D49A;
+    background:linear-gradient(135deg,#9B1B2B,#6E0F1C);color:#fff6e3;cursor:pointer;font:700 12px Montserrat,sans-serif;
+    box-shadow:0 8px 24px rgba(0,0,0,.3);animation:br-pulse 2s ease-in-out infinite}
+  #bravo-ruleta-cupon .brc-pill b{letter-spacing:.08em}
+  #bravo-ruleta-cupon .brc-t{color:#F0D49A;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+  #bravo-ruleta-cupon .brc-card{display:none;position:relative;width:min(300px,calc(100vw - 28px));margin-bottom:10px;padding:18px 16px 16px;
+    text-align:center;background:#fffaf2;border:1px solid #E9C97F;border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.35);color:#5E0E19}
+  #bravo-ruleta-cupon.is-open .brc-card{display:block}
+  #bravo-ruleta-cupon .brc-card span,#bravo-ruleta-cupon .brc-card small,#bravo-ruleta-cupon .brc-card b,#bravo-ruleta-cupon .brc-card strong{display:block}
+  #bravo-ruleta-cupon .brc-x{position:absolute;top:8px;right:8px;width:26px;height:26px;border:0;border-radius:50%;background:#f3e9d6;color:#5E0E19;cursor:pointer;font-size:13px;line-height:1}
+  #bravo-ruleta-cupon small{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#8F1526}
+  #bravo-ruleta-cupon .brc-title{margin:6px 0 8px;font-family:'Cormorant Garamond',Georgia,serif;font-size:22px;line-height:1.1;font-weight:700}
+  #bravo-ruleta-cupon strong{padding:8px;border-radius:8px;background:linear-gradient(135deg,#9B1B2B,#6E0F1C);color:#fff6e3;
+    font-family:'Cormorant Garamond',Georgia,serif;font-size:26px;letter-spacing:.1em;font-weight:700}
+  #bravo-ruleta-cupon .brc-note{margin:6px 0 10px;font-size:10.5px;line-height:1.4;color:#6b5a52}
+  #bravo-ruleta-cupon .brc-left{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+  #bravo-ruleta-cupon .brc-big{font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;line-height:1.05;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+  #bravo-ruleta-cupon .brc-copy{width:100%;padding:12px;border-radius:40px;border:2px solid #8F1526;background:#8F1526;color:#fff6e3;cursor:pointer;font:700 12px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+  #bravo-ruleta-cupon .brc-copy:hover{background:#F0D49A;border-color:#F0D49A;color:#5E0E19}
+  @keyframes br-fade{from{opacity:0}to{opacity:1}}
+  @keyframes br-pop{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+  @keyframes br-pulse{0%,100%{box-shadow:0 0 0 0 rgba(201,162,77,.55)}50%{box-shadow:0 0 0 8px rgba(201,162,77,0)}}
+  @keyframes br-bounce{0%{transform:scale(0)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+  @media (max-width:420px){#bravo-ruleta .br-body{padding:20px 18px 22px}#bravo-ruleta h2{font-size:29px}}
+  @media (prefers-reduced-motion:reduce){#bravo-ruleta *{animation:none!important}}
+</style>
+
+<div id="bravo-ruleta" role="dialog" aria-modal="true" aria-labelledby="br-title">
+  <div class="br-overlay" data-br-close></div>
+  <div class="br-modal">
+    <button class="br-close" type="button" aria-label="Cerrar" data-br-close>✕</button>
+    <div class="br-head">
+      <canvas id="br-snow"></canvas>
+      <img class="br-logo" alt="Bravo" src="https://acdn-us.mitiendanube.com/stores/001/218/661/themes/common/logo-4018167175582027356-1788527056-fe1e8670fc484f7155c19fa25ccf31f11788527056-640-0.webp">
+      <span class="br-tag">✦ Regalos para las fiestas ✦</span>
+    </div>
+
+    <div class="br-body">
+      <!-- PASO 1: datos -->
+      <form class="br-step is-active" id="br-step-form" novalidate autocomplete="on">
+        <h2 id="br-title">Girá y ganá un <em>descuento</em></h2>
+        <p class="br-sub">Completá tus datos y girá la ruleta. Probá tu suerte y ganá descuentos para estas fiestas.</p>
+        <div class="br-row">
+          <label class="br-f"><span>Nombre</span><input type="text" name="nombre" autocomplete="given-name" maxlength="60"><div class="br-err">Ingresá tu nombre</div></label>
+          <label class="br-f"><span>Apellido</span><input type="text" name="apellido" autocomplete="family-name" maxlength="60"><div class="br-err">Ingresá tu apellido</div></label>
+        </div>
+        <label class="br-f"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="120"><div class="br-err">Ingresá un email válido</div></label>
+        <div class="br-hp" aria-hidden="true"><label>No completar <input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
+        <button class="br-btn" type="submit" id="br-submit">Quiero participar</button>
+        <button class="br-skip" type="button" data-br-close>No, gracias</button>
+        <p class="br-fine">Una participación por persona. Al participar aceptás las bases y condiciones.</p>
+      </form>
+
+      <!-- PASO 2: ruleta -->
+      <div class="br-step" id="br-step-wheel">
+        <h2 id="br-wheel-title">¡Listo, <span id="br-name"></span>!</h2>
+        <p class="br-sub">Tocá el botón y girá la ruleta. Un solo giro por persona.</p>
+        <div class="br-wheel-wrap">
+          <svg class="br-pointer" id="br-pointer" viewBox="0 0 34 44" aria-hidden="true">
+            <path d="M17 44 L2 16 A16 16 0 1 1 32 16 Z" fill="#F0D49A" stroke="#4a0a13" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="17" cy="15" r="5" fill="#8F1526"/>
+          </svg>
+          <canvas id="br-wheel" aria-label="Ruleta de promociones"></canvas>
+          <div class="br-hub">BRAVO</div>
+        </div>
+        <button class="br-btn" type="button" id="br-spin">¡Girar!</button>
+      </div>
+
+      <!-- PASO 3: resultado -->
+      <div class="br-step" id="br-step-result">
+        <div class="br-res-badge" id="br-res-badge">🎁</div>
+        <h2 id="br-res-title"></h2>
+        <p class="br-sub" id="br-res-text"></p>
+        <div class="br-urgent" id="br-urgent">
+          <span class="br-urgent-top">⏳ ¡Apurate! Tu cupón dura sólo 48 hs</span>
+          <span class="br-timer" id="br-timer">48:00:00</span>
+          <span class="br-urgent-sub" id="br-urgent-sub">Pasado ese tiempo, el cupón se vence</span>
+        </div>
+        <div class="br-coupon" id="br-coupon">
+          <small>Tu cupón</small>
+          <strong id="br-code">—</strong>
+          <em id="br-coupon-note"></em>
+        </div>
+        <button class="br-btn" type="button" id="br-copy">Copiar cupón</button>
+        <a class="br-btn br-sec" id="br-shop" href="/" style="text-align:center;text-decoration:none">Ir a la tienda</a>
+        <p class="br-fine" id="br-res-fine"></p>
+      </div>
+    </div>
+  </div>
+  <canvas id="br-confetti"></canvas>
+</div>
+
+<div id="bravo-ruleta-cupon" aria-live="polite">
+  <div class="brc-card">
+    <button class="brc-x" type="button" aria-label="Cerrar" id="brc-x">✕</button>
+    <small>⏳ Tu cupón de las fiestas</small>
+    <b class="brc-title" id="brc-title"></b>
+    <strong id="brc-code">—</strong>
+    <span class="brc-note" id="brc-note"></span>
+    <span class="brc-left">Te quedan</span>
+    <span class="brc-big" id="brc-big">00:00:00</span>
+    <button class="brc-copy" type="button" id="brc-copy">Copiar cupón</button>
+  </div>
+  <button class="brc-pill" type="button" id="brc-pill" aria-label="Ver mi cupón">
+    <span>🎁</span><b id="brc-mini-code"></b><span class="brc-t" id="brc-mini-time"></span>
+  </button>
+</div>
+
+<script>
+(function () {
+  /* ════════════════════ CONFIGURACIÓN ════════════════════
+     Todo lo que vas a querer tocar está acá arriba. */
+  var CONFIG = {
+    // URL de la aplicación web de Google Apps Script (termina en /exec).
+    // Vacío = modo prueba: no guarda nada, sólo muestra en consola.
+    SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxvaWz4XOfrSGBm8P_xPWYV-Snagp7ShmChaSMFA7GpJgzvUjSG_wat1i3bS2xyjZ8a/exec',
+    DELAY_MS: 1500,              // cuánto tarda en aparecer el pop-up al entrar
+    DIAS_SIN_MOLESTAR: 3,        // si toca "No, gracias", no vuelve a aparecer por X días
+    GIRO_SEGUNDOS: 6,            // duración del giro
+    HORAS_VIGENCIA: 48,          // horas que dura el cupón desde que se gana (cuenta regresiva)
+    VENCIMIENTO_FIJO: '',        // opcional: fecha fija para TODOS, ej. '2026-12-17T23:59:00-03:00' (reemplaza a HORAS_VIGENCIA)
+    URL_TIENDA: '/'              // a dónde lleva "Ir a la tienda"
+  };
+
+  /* Premios.
+     - peso:    probabilidad de salir (no hace falta que sumen 100).
+     - tamano:  cuánto espacio ocupa en la ruleta (visual). Distinto al peso a propósito:
+                una promo grande puede ser difícil de sacar y una chica, fácil. ¡A jugar con eso!
+     - cupon:   código que se muestra al ganar (vacío = no gana nada).
+     - vence:   texto debajo del cupón. */
+  // Los cupones se tienen que usar dentro de las 48 hs. 'Suerte la próxima' no da cupón.
+  var VENCE = 'Válido por 48 hs';
+  var PREMIOS = [
+    { id: 'monto',  titulo: '$15.000 OFF',          label: '$15.000 OFF\nDESDE $150.000', peso: 25, tamano: 60, bg: '#8F1526', fg: '#FBF3E4', cupon: 'RULETA15K',  vence: 'En toda la tienda, con compras desde $150.000 · ' + VENCE },
+    { id: 'pant',   titulo: '25% OFF en pantalones', label: '25% OFF\nPANTALONES',         peso: 15, tamano: 50, bg: '#FBF3E4', fg: '#5E0E19', cupon: 'PANTALON25', vence: 'En pantalones y jeans · ' + VENCE },
+    { id: 'verano', titulo: '15% OFF en bermudas',   label: '15% OFF\nBERMUDAS',           peso: 20, tamano: 55, bg: '#1F4A38', fg: '#FBF3E4', cupon: 'VERANO15',   vence: 'En bermudas y shorts de baño · ' + VENCE },
+    { id: 'envio',  titulo: 'envío gratis',          label: 'ENVÍO GRATIS\nDESDE $100.000', peso: 10, tamano: 45, bg: '#5E0E19', fg: '#F0D49A', cupon: 'ENVIO100',   vence: 'Con compras desde $100.000 · ' + VENCE },
+    { id: 'calz',   titulo: '20% OFF en calzado',    label: '20% OFF\nCALZADO',            peso: 15, tamano: 50, bg: '#E9C97F', fg: '#5E0E19', cupon: 'CALZADO20',  vence: 'En zapatillas, sandalias y calzado · ' + VENCE },
+    { id: 'lose',   titulo: '',                      label: 'SUERTE\nLA PRÓXIMA',          peso: 25, tamano: 45, bg: '#3F3D38', fg: '#FBF3E4', cupon: '' },
+    { id: 'acce',   titulo: '30% OFF en accesorios', label: '30% OFF\nACCESORIOS',         peso: 15, tamano: 50, bg: '#ffffff', fg: '#8F1526', cupon: 'ACCE30',     vence: 'En accesorios, con compras desde $100.000 · ' + VENCE }
+  ];
+
+  /* ═══════════════════════════════════════════════════════ */
+  var KEY = 'bravo_ruleta_v1';
+  var $ = function (s) { return document.querySelector('#bravo-ruleta ' + s); };
+  var root = document.getElementById('bravo-ruleta');
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TAU = Math.PI * 2;
+  var user = null, rot = 0, spinning = false, pointerKick = 0, lastIdx = -1, rafId = 0, played = false;
+
+  // Ángulos de cada gajo según su tamaño visual
+  var totalSize = PREMIOS.reduce(function (a, p) { return a + p.tamano; }, 0), acc = 0;
+  PREMIOS.forEach(function (p) { p.a0 = acc / totalSize * TAU; acc += p.tamano; p.a1 = acc / totalSize * TAU; });
+
+  function lsGet() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function lsSet(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+
+  /* ───── Abrir / cerrar ───── */
+  function open() {
+    root.classList.add('is-open'); document.body.style.overflow = 'hidden'; ocultarCupon();
+    startSnow(); drawWheel(0);
+  }
+  function close(snooze) {
+    root.classList.remove('is-open'); document.body.style.overflow = '';
+    stopSnow(); stopTimer(); cancelAnimationFrame(rafId); mostrarCupon();
+    if (snooze && !played) { var s = lsGet() || {}; s.hasta = Date.now() + CONFIG.DIAS_SIN_MOLESTAR * 864e5; lsSet(s); }
+  }
+  root.addEventListener('click', function (e) { if (e.target.closest('[data-br-close]')) close(true); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && root.classList.contains('is-open') && !spinning) close(true); });
+
+  function show(id) {
+    root.querySelectorAll('.br-step').forEach(function (s) { s.classList.remove('is-active'); });
+    $(id).classList.add('is-active');
+    var m = $('.br-modal'); if (m) m.scrollTop = 0;
+  }
+
+  /* ───── Envío a Google Sheets ───── */
+  function post(payload) {
+    if (!CONFIG.SCRIPT_URL) { console.log('[Ruleta · modo prueba]', payload); return Promise.resolve({ ok: true, prueba: true }); }
+    var ctl = ('AbortController' in window) ? new AbortController() : null;
+    var t = setTimeout(function () { ctl && ctl.abort(); }, 8000);
+    return fetch(CONFIG.SCRIPT_URL, {
+      method: 'POST', body: JSON.stringify(payload), signal: ctl ? ctl.signal : undefined,
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }   // evita el preflight CORS
+    }).then(function (r) { return r.json(); })
+      .catch(function (err) { console.warn('Ruleta: no se pudo guardar', err); return { ok: false }; })
+      .then(function (r) { clearTimeout(t); return r; });
+  }
+
+  /* ───── Formulario ───── */
+  var form = $('#br-step-form');
+  function setErr(input, bad) { input.classList.toggle('is-bad', bad); input.closest('.br-f').classList.toggle('has-err', bad); }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = form.elements;
+    var n = f.nombre.value.trim(), a = f.apellido.value.trim(), m = f.email.value.trim().toLowerCase();
+    var okN = n.length >= 2, okA = a.length >= 2, okM = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+    setErr(f.nombre, !okN); setErr(f.apellido, !okA); setErr(f.email, !okM);
+    if (!(okN && okA && okM)) return;
+    if (f.web.value) return;                        // honeypot: un bot completó el campo oculto
+    var btn = $('#br-submit'); btn.disabled = true; btn.textContent = 'Un segundo…';
+    user = { nombre: n, apellido: a, email: m };
+    post({ action: 'registro', nombre: n, apellido: a, email: m,
+           pagina: location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop' })
+      .then(function (r) {
+        btn.disabled = false; btn.textContent = 'Quiero participar';
+        if (r && r.yaParticipo) {                    // ese email ya jugó antes (quizás en otro dispositivo)
+          var p = PREMIOS.filter(function (x) { return x.label.replace('\n', ' ') === r.premio; })[0] || PREMIOS[0];
+          var cup = r.cupon || p.cupon || '';
+          lsSet({ email: m, nombre: n, premio: r.premio, cupon: cup, titulo: p.titulo || '', vence: p.vence || '', ganado: r.ganado || Date.now() });
+          played = true; return showResult(p, true, cup);
+        }
+        lsSet({ email: m, nombre: n });
+        $('#br-name').textContent = n; show('#br-step-wheel'); drawWheel(rot);
+      });
+  });
+
+  /* ───── Sorteo con pesos ───── */
+  function elegir() {
+    var tot = PREMIOS.reduce(function (a, p) { return a + p.peso; }, 0), r = Math.random() * tot;
+    for (var i = 0; i < PREMIOS.length; i++) { r -= PREMIOS[i].peso; if (r < 0) return i; }
+    return 0;
+  }
+
+  /* ───── Dibujo de la ruleta ───── */
+  var cv = $('#br-wheel'), ctx = cv.getContext('2d');
+  function sizeCanvas() {
+    var s = cv.clientWidth || 340, d = Math.min(window.devicePixelRatio || 1, 2);
+    if (cv.width !== Math.round(s * d)) { cv.width = cv.height = Math.round(s * d); }
+    return { s: cv.width };
+  }
+  function drawWheel(rotation, t) {
+    var S = sizeCanvas().s, c = S / 2, R = S / 2 - S * 0.012, rim = S * 0.055, r = R - rim;
+    ctx.clearRect(0, 0, S, S);
+    // aro exterior
+    ctx.beginPath(); ctx.arc(c, c, R, 0, TAU); ctx.fillStyle = '#4a0a13'; ctx.fill();
+    // gajos
+    PREMIOS.forEach(function (p) {
+      ctx.beginPath(); ctx.moveTo(c, c);
+      ctx.arc(c, c, r, p.a0 + rotation, p.a1 + rotation); ctx.closePath();
+      ctx.fillStyle = p.bg; ctx.fill();
+      ctx.lineWidth = S * 0.006; ctx.strokeStyle = '#F0D49A'; ctx.stroke();
+      // texto
+      var mid = (p.a0 + p.a1) / 2 + rotation, lines = p.label.split('\n');
+      var fs = Math.min(S * 0.052, (p.a1 - p.a0) * r * 0.26 / lines.length);
+      var libre = (r - S * 0.045) - S * 0.135;            // espacio entre el centro y el borde
+      ctx.save(); ctx.translate(c, c); ctx.rotate(mid);
+      ctx.fillStyle = p.fg; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.font = '800 ' + fs + 'px Montserrat, sans-serif';
+      var ancho = Math.max.apply(null, lines.map(function (l) { return ctx.measureText(l).width; }));
+      if (ancho > libre) { fs *= libre / ancho; ctx.font = '800 ' + fs + 'px Montserrat, sans-serif'; }
+      lines.forEach(function (ln, i) { ctx.fillText(ln, r - S * 0.045, (i - (lines.length - 1) / 2) * fs * 1.1); });
+      ctx.restore();
+    });
+    // luces del aro (se alternan: efecto "guirnalda" navideña, sutil)
+    var n = 24, blink = Math.floor((t || 0) / (spinning ? 110 : 520)) % 2;
+    for (var i = 0; i < n; i++) {
+      var ang = i / n * TAU + rotation * 0.0, x = c + Math.cos(ang) * (R - rim / 2), y = c + Math.sin(ang) * (R - rim / 2);
+      var on = (i + blink) % 2 === 0;
+      ctx.beginPath(); ctx.arc(x, y, rim * 0.28, 0, TAU);
+      ctx.fillStyle = on ? '#F6DFA6' : '#8a5a4a'; ctx.fill();
+    }
+  }
+  function idxAtPointer(rotation) {
+    var a = ((-Math.PI / 2 - rotation) % TAU + TAU) % TAU;
+    for (var i = 0; i < PREMIOS.length; i++) if (a >= PREMIOS[i].a0 && a < PREMIOS[i].a1) return i;
+    return 0;
+  }
+  var pointerEl = $('#br-pointer');
+  cv.addEventListener('click', function () { $('#br-spin').click(); });   // tocar la ruleta también la gira
+  function loop(t) {
+    drawWheel(rot, t);
+    pointerKick *= 0.86;
+    pointerEl.style.transform = 'rotate(' + (-pointerKick * 22) + 'deg)';
+    rafId = requestAnimationFrame(loop);
+  }
+
+  /* ───── Giro ───── */
+  var easeOut = function (x) { return 1 - Math.pow(1 - x, 4); };
+  $('#br-spin').addEventListener('click', function () {
+    if (spinning || played) return;
+    spinning = true; played = true; this.disabled = true; this.textContent = 'Girando…';
+    var win = elegir(), p = PREMIOS[win];
+    // cae en un punto al azar del gajo (evitando los bordes) → a veces "casi" cae en el vecino
+    var target = p.a0 + (p.a1 - p.a0) * (0.12 + Math.random() * 0.76);
+    var start = rot, normal = (((-Math.PI / 2 - target - start) % TAU) + TAU) % TAU;
+    var end = start + (reduce ? 1 : 6 + Math.floor(Math.random() * 3)) * TAU + normal;
+    var dur = (reduce ? 0.6 : CONFIG.GIRO_SEGUNDOS) * 1000, t0 = performance.now();
+    lastIdx = idxAtPointer(rot);
+    cancelAnimationFrame(rafId);
+    // guardamos el resultado ya mismo (si cierran la pestaña, no pueden volver a girar)
+    lsSet({ email: user.email, nombre: user.nombre, premio: p.label.replace('\n', ' '), cupon: p.cupon || '', titulo: p.titulo || '', vence: p.vence || '', ganado: Date.now() });
+    post({ action: 'premio', email: user.email, premio: p.label.replace('\n', ' '), cupon: p.cupon });
+
+    (function frame(now) {
+      var k = Math.min((now - t0) / dur, 1);
+      rot = start + (end - start) * easeOut(k);
+      var idx = idxAtPointer(rot);
+      if (idx !== lastIdx) { lastIdx = idx; pointerKick = 1; }   // "tic" de la púa al pasar cada gajo
+      pointerEl.style.transform = 'rotate(' + (-pointerKick * 22) + 'deg)'; pointerKick *= 0.86;
+      drawWheel(rot, now);
+      if (k < 1) return requestAnimationFrame(frame);
+      spinning = false;
+      setTimeout(function () { showResult(p, false); }, 700);
+    })(t0);
+  });
+
+  /* ───── Resultado ───── */
+  function showResult(p, repetido, cuponGuardado) {
+    cancelAnimationFrame(rafId);
+    var gano = !!p.cupon, nombre = user ? user.nombre : (lsGet() || {}).nombre || '';
+    stopTimer(); $('#br-urgent').style.display = gano ? '' : 'none';
+    $('#br-res-badge').textContent = gano ? '🎁' : '🎄'; $('#br-res-badge').classList.toggle('is-lose', !gano);
+    $('#br-coupon').style.display = gano ? '' : 'none';
+    $('#br-copy').style.display = gano ? '' : 'none';
+    if (gano) {
+      $('#br-res-title').textContent = repetido ? 'Ya participaste' : '¡Ganaste ' + (p.titulo || p.label.replace('\n', ' ')) + '!';
+      $('#br-res-text').textContent = repetido
+        ? 'Este email ya jugó. Este es tu cupón: usalo dentro de las 48 hs.'
+        : (nombre ? nombre + ', ' : '') + 'copiá tu cupón y usalo en el carrito antes de finalizar la compra.';
+      $('#br-code').textContent = cuponGuardado || p.cupon;
+      $('#br-coupon-note').textContent = p.vence || '';
+      $('#br-res-fine').textContent = 'Sacale una captura por las dudas. Sujeto a bases y condiciones.';
+      startTimer(repetido);
+      confetti();
+    } else {
+      $('#br-res-title').textContent = repetido ? 'Ya participaste' : 'Casi casi…';
+      $('#br-res-text').textContent = repetido
+        ? 'Este email ya jugó antes. ¡Gracias por acompañarnos!'
+        : 'Esta vez no hubo premio, pero seguí atento: vamos a sortear más sorpresas durante las fiestas.';
+      $('#br-res-fine').textContent = 'Gracias por participar. ¡Felices fiestas!';
+    }
+    $('#br-shop').href = CONFIG.URL_TIENDA;
+    show('#br-step-result');
+  }
+  $('#br-copy').addEventListener('click', function () {
+    var code = $('#br-code').textContent, b = this;
+    function ok() { b.textContent = '¡Copiado! ✓'; setTimeout(function () { b.textContent = 'Copiar cupón'; }, 2000); }
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(ok, ok); else ok();
+  });
+
+  /* ───── Cuenta regresiva del cupón ───── */
+  var timerId = 0;
+  function stopTimer() { clearInterval(timerId); }
+  function startTimer(repetido) {
+    var st = lsGet() || {}, fin = 0;
+    if (CONFIG.VENCIMIENTO_FIJO) fin = Date.parse(CONFIG.VENCIMIENTO_FIJO) || 0;
+    else {
+      if (st.ganado) fin = st.ganado + CONFIG.HORAS_VIGENCIA * 36e5;
+    }
+    var el = $('#br-timer'), sub = $('#br-urgent-sub');
+    $('#br-urgent .br-urgent-top').textContent = '⏳ ¡Apurate! Tu cupón dura sólo ' + CONFIG.HORAS_VIGENCIA + ' hs';
+    if (!fin) { el.style.display = 'none'; sub.textContent = 'Contás con ' + CONFIG.HORAS_VIGENCIA + ' hs desde que lo ganaste'; return; }   // otro dispositivo: no sabemos cuándo lo ganó
+    el.style.display = '';
+    function tick() {
+      var ms = fin - Date.now();
+      if (ms <= 0) { el.textContent = '00:00:00'; sub.textContent = 'Tu cupón ya se venció'; stopTimer(); return; }
+      var h = Math.floor(ms / 36e5), m = Math.floor(ms % 36e5 / 6e4), sg = Math.floor(ms % 6e4 / 1e3);
+      el.textContent = (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (sg < 10 ? '0' : '') + sg;
+      sub.textContent = 'Pasado ese tiempo, el cupón se vence';
+    }
+    tick(); timerId = setInterval(tick, 1000);
+  }
+
+  /* ───── Cartelito flotante con el cupón (para quien ya jugó) ───── */
+  var cuponId = 0, cuponEl = document.getElementById('bravo-ruleta-cupon');
+  if(cuponEl && cuponEl.parentNode !== document.body){ document.body.appendChild(cuponEl); }
+  function finCupon(st) {
+    if (CONFIG.VENCIMIENTO_FIJO) return Date.parse(CONFIG.VENCIMIENTO_FIJO) || 0;
+    return st.ganado ? st.ganado + CONFIG.HORAS_VIGENCIA * 36e5 : 0;
+  }
+  function ocultarCupon() { clearInterval(cuponId); cuponEl.style.display = 'none'; }
+  function mostrarCupon() {
+    clearInterval(cuponId);
+    var st = lsGet() || {}, fin = finCupon(st);
+    if (!st.cupon || !fin || fin <= Date.now()) { cuponEl.style.display = 'none'; return; }   // sin cupón o ya vencido: no se muestra
+    document.getElementById('brc-code').textContent = st.cupon;
+    document.getElementById('brc-mini-code').textContent = st.cupon;
+    document.getElementById('brc-title').textContent = st.titulo ? '¡Ganaste ' + st.titulo + '!' : '¡Tenés un cupón!';
+    document.getElementById('brc-note').textContent = st.vence || '';
+    cuponEl.style.display = 'block';
+    function pad(x) { return (x < 10 ? '0' : '') + x; }
+    function tick() {
+      var ms = fin - Date.now();
+      if (ms <= 0) { ocultarCupon(); return; }
+      var t = pad(Math.floor(ms / 36e5)) + ':' + pad(Math.floor(ms % 36e5 / 6e4)) + ':' + pad(Math.floor(ms % 6e4 / 1e3));
+      document.getElementById('brc-big').textContent = t;
+      document.getElementById('brc-mini-time').textContent = t;
+    }
+    tick(); cuponId = setInterval(tick, 1000);
+  }
+  document.getElementById('brc-pill').addEventListener('click', function () { cuponEl.classList.toggle('is-open'); });
+  document.getElementById('brc-x').addEventListener('click', function () { cuponEl.classList.remove('is-open'); });
+  document.getElementById('brc-copy').addEventListener('click', function () {
+    var b = this, code = document.getElementById('brc-code').textContent;
+    function ok() { b.textContent = '¡Copiado! ✓'; setTimeout(function () { b.textContent = 'Copiar cupón'; }, 2000); }
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(ok, ok); else ok();
+  });
+
+  /* ───── Confetti (dorado, crema, bordó y verde) ───── */
+  function confetti() {
+    if (reduce) return;
+    var c = $('#br-confetti'), g = c.getContext('2d'); c.width = innerWidth; c.height = innerHeight;
+    var cols = ['#F0D49A', '#fffaf2', '#8F1526', '#1F4A38', '#E9C97F'], ps = [];
+    for (var i = 0; i < 140; i++) ps.push({ x: c.width / 2, y: c.height * 0.45, vx: (Math.random() - .5) * 16, vy: -Math.random() * 15 - 4,
+      w: 5 + Math.random() * 6, h: 8 + Math.random() * 8, a: Math.random() * TAU, va: (Math.random() - .5) * .4, col: cols[i % cols.length] });
+    var f = 0;
+    (function step() {
+      g.clearRect(0, 0, c.width, c.height);
+      ps.forEach(function (p) { p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.col; g.strokeStyle = 'rgba(0,0,0,.25)';
+        g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); g.restore(); });
+      if (++f < 200) requestAnimationFrame(step); else g.clearRect(0, 0, c.width, c.height);
+    })();
+  }
+
+  /* ───── Nieve suave en el encabezado ───── */
+  var snowId = 0;
+  function startSnow() {
+    if (reduce) return;
+    var c = $('#br-snow'), g = c.getContext('2d');
+    c.width = c.clientWidth; c.height = c.clientHeight;
+    var fl = []; for (var i = 0; i < 28; i++) fl.push({ x: Math.random() * c.width, y: Math.random() * c.height, r: .8 + Math.random() * 1.8, s: .25 + Math.random() * .6, d: Math.random() * TAU });
+    (function step() {
+      g.clearRect(0, 0, c.width, c.height); g.fillStyle = 'rgba(255,255,255,.75)';
+      fl.forEach(function (p) { p.y += p.s; p.d += .02; p.x += Math.sin(p.d) * .3; if (p.y > c.height + 4) { p.y = -4; p.x = Math.random() * c.width; }
+        g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill(); });
+      snowId = requestAnimationFrame(step);
+    })();
+  }
+  function stopSnow() { cancelAnimationFrame(snowId); }
+
+  /* ───── Arranque ───── */
+  var params = new URLSearchParams(location.search);
+  window.BravoRuleta = {
+    open: function () { show('#br-step-form'); open(); },
+    reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
+  };
+  if (params.get('ruleta') === 'reset') { try { localStorage.removeItem(KEY); } catch (e) {} }
+  var saved = lsGet();
+  var bloqueado = saved && (saved.premio || (saved.hasta && saved.hasta > Date.now()));
+  if (saved && saved.premio) mostrarCupon();       // ya jugó: sólo el cartelito con su cupón y las horas que le quedan
+  if (params.get('ruleta') === '1' || !bloqueado) {
+    setTimeout(function () { open(); rafId = requestAnimationFrame(loop); }, params.get('ruleta') === '1' ? 0 : CONFIG.DELAY_MS);
+  }
+  // El bucle de dibujo sólo corre mientras se ve la ruleta (ahorra batería)
+  var obs = new MutationObserver(function () {
+    if ($('#br-step-wheel').classList.contains('is-active') && !spinning && !played) { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(loop); }
+  });
+  obs.observe($('#br-step-wheel'), { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', function () { if (root.classList.contains('is-open')) drawWheel(rot); });
+})();
+</script>
+<!-- ═══════════════ FIN SNIPPET ═══════════════ -->
+</body>
+</html>
