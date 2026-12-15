@@ -1,4 +1,7 @@
 /**
+ * @OnlyCurrentDoc
+ * (Esa línea limita el permiso a ESTA planilla; evita el aviso de "app bloqueada".)
+ *
  * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets
  *
  * CÓMO INSTALAR (5 minutos):
