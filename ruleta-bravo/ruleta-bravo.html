@@ -114,8 +114,6 @@
         </div>
         <label class="br-f"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="120"><div class="br-err">Ingresá un email válido</div></label>
         <div class="br-hp" aria-hidden="true"><label>No completar <input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
-        <label class="br-check"><input type="checkbox" name="novedades">
-          <span>Quiero recibir novedades y promociones de Bravo por email.</span></label>
         <button class="br-btn" type="submit" id="br-submit">Quiero participar</button>
         <button class="br-skip" type="button" data-br-close>No, gracias</button>
         <p class="br-fine">Una participación por persona. Al participar aceptás las bases y condiciones.</p>
@@ -243,8 +241,8 @@
     if (!(okN && okA && okM)) return;
     if (f.web.value) return;                        // honeypot: un bot completó el campo oculto
     var btn = $('#br-submit'); btn.disabled = true; btn.textContent = 'Un segundo…';
-    user = { nombre: n, apellido: a, email: m, novedades: f.novedades.checked };
-    post({ action: 'registro', nombre: n, apellido: a, email: m, novedades: user.novedades,
+    user = { nombre: n, apellido: a, email: m };
+    post({ action: 'registro', nombre: n, apellido: a, email: m,
            pagina: location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop' })
       .then(function (r) {
         btn.disabled = false; btn.textContent = 'Quiero participar';

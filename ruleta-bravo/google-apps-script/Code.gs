@@ -58,7 +58,7 @@ function registrar_(sheet, d) {
     limpiar_(d.nombre),
     limpiar_(d.apellido),
     email,
-    d.novedades ? 'Sí' : 'No',
+    d.novedades === undefined ? '' : (d.novedades ? 'Sí' : 'No'),
     'Pendiente',
     '',
     limpiar_(d.pagina),
