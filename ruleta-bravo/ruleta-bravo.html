@@ -71,9 +71,21 @@
   #bravo-ruleta #br-wheel{width:100%;height:100%;display:block;cursor:pointer;filter:drop-shadow(0 12px 18px rgba(0,0,0,.25))}
   #bravo-ruleta .br-pointer{position:absolute;left:50%;top:-6px;width:34px;height:44px;margin-left:-17px;transform-origin:50% 14%;z-index:2;
     filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}
-  #bravo-ruleta .br-hub{position:absolute;left:50%;top:50%;width:19%;height:19%;transform:translate(-50%,-50%);border-radius:50%;
+  #bravo-ruleta .br-hub img{width:66%;height:auto;display:block;margin-top:4%}
+  #bravo-ruleta .br-hub{position:absolute;left:50%;top:50%;width:23%;height:23%;transform:translate(-50%,-50%);border-radius:50%;
     background:var(--vino2);border:4px solid var(--lima);display:flex;align-items:center;justify-content:center;
     color:var(--lima);font-weight:800;font-size:clamp(9px,2.6vw,12px);letter-spacing:.08em;pointer-events:none;box-shadow:0 0 0 4px #4a0a13}
+
+  /* Capa de datos */
+  #bravo-ruleta .br-formlayer{display:none;position:absolute;inset:0;z-index:4;align-items:center;justify-content:center;padding:16px;
+    background:rgba(40,6,12,.55);backdrop-filter:blur(3px);overflow:auto}
+  #bravo-ruleta .br-formlayer.is-on{display:flex;animation:br-fade .25s ease}
+  #bravo-ruleta .br-formcard{position:relative;width:100%;max-width:380px;margin:auto;padding:22px 20px 18px;background:var(--blanco);border-radius:16px;
+    border:1px solid rgba(240,212,154,.8);box-shadow:0 20px 50px rgba(0,0,0,.45);animation:br-pop .4s cubic-bezier(.2,1.2,.3,1)}
+  #bravo-ruleta .br-formcard h2{font-size:28px}
+  #bravo-ruleta .br-formcard .br-sub{margin-bottom:14px}
+  #bravo-ruleta .br-res-badge.br-mini{width:52px;height:52px;font-size:26px;margin-bottom:8px}
+  #bravo-ruleta .br-formback{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:50%;border:0;background:#f3e9d6;color:var(--vino2);font-size:16px;cursor:pointer}
 
   /* Resultado */
   #bravo-ruleta .br-res-badge{width:76px;height:76px;margin:0 auto 12px;border-radius:50%;background:var(--lima);display:flex;align-items:center;justify-content:center;font-size:36px;animation:br-bounce 1s ease}
@@ -132,32 +144,17 @@
     </div>
 
     <div class="br-body">
-      <!-- PASO 1: datos -->
-      <form class="br-step is-active" id="br-step-form" novalidate autocomplete="on">
-        <h2 id="br-title">Girá y ganá un <em>descuento</em></h2>
-        <p class="br-sub">Completá tus datos y girá la ruleta. Probá tu suerte y ganá descuentos para estas fiestas.</p>
-        <div class="br-row">
-          <label class="br-f"><span>Nombre</span><input type="text" name="nombre" autocomplete="given-name" maxlength="60"><div class="br-err">Ingresá tu nombre</div></label>
-          <label class="br-f"><span>Apellido</span><input type="text" name="apellido" autocomplete="family-name" maxlength="60"><div class="br-err">Ingresá tu apellido</div></label>
-        </div>
-        <label class="br-f"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="120"><div class="br-err">Ingresá un email válido</div></label>
-        <div class="br-hp" aria-hidden="true"><label>No completar <input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
-        <button class="br-btn" type="submit" id="br-submit">Quiero participar</button>
-        <button class="br-skip" type="button" data-br-close>No, gracias</button>
-        <p class="br-fine">Una participación por persona. Al participar aceptás las bases y condiciones.</p>
-      </form>
-
       <!-- PASO 2: ruleta -->
-      <div class="br-step" id="br-step-wheel">
-        <h2 id="br-wheel-title">¡Listo, <span id="br-name"></span>!</h2>
-        <p class="br-sub">Tocá el botón y girá la ruleta. Un solo giro por persona.</p>
+      <div class="br-step is-active" id="br-step-wheel">
+        <h2 id="br-title">Girá y ganá un <em>descuento</em></h2>
+        <p class="br-sub">Tocá la ruleta o el botón para girar. Un solo giro por persona.</p>
         <div class="br-wheel-wrap">
           <svg class="br-pointer" id="br-pointer" viewBox="0 0 34 44" aria-hidden="true">
             <path d="M17 44 L2 16 A16 16 0 1 1 32 16 Z" fill="#F0D49A" stroke="#4a0a13" stroke-width="3" stroke-linejoin="round"/>
             <circle cx="17" cy="15" r="5" fill="#8F1526"/>
           </svg>
           <canvas id="br-wheel" aria-label="Ruleta de promociones"></canvas>
-          <div class="br-hub">BRAVO</div>
+          <div class="br-hub"><img alt="Bravo" src="data:image/png;base64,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"></div>
         </div>
         <button class="br-btn" type="button" id="br-spin">¡Girar!</button>
       </div>
@@ -181,6 +178,24 @@
         <a class="br-btn br-sec" id="br-shop" href="/" style="text-align:center;text-decoration:none">Ir a la tienda</a>
         <p class="br-fine" id="br-res-fine"></p>
       </div>
+    </div>
+
+    <!-- CAPA DE DATOS: aparece cuando toca para girar -->
+    <div class="br-formlayer" id="br-formlayer">
+      <form class="br-formcard" id="br-step-form" novalidate autocomplete="on">
+        <button class="br-formback" type="button" id="br-formback" aria-label="Volver">←</button>
+        <div class="br-res-badge br-mini">🎁</div>
+        <h2>¡Un último paso!</h2>
+        <p class="br-sub">Completá tus datos y la ruleta empieza a girar.</p>
+        <div class="br-row">
+          <label class="br-f"><span>Nombre</span><input type="text" name="nombre" autocomplete="given-name" maxlength="60"><div class="br-err">Ingresá tu nombre</div></label>
+          <label class="br-f"><span>Apellido</span><input type="text" name="apellido" autocomplete="family-name" maxlength="60"><div class="br-err">Ingresá tu apellido</div></label>
+        </div>
+        <label class="br-f"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="120"><div class="br-err">Ingresá un email válido</div></label>
+        <div class="br-hp" aria-hidden="true"><label>No completar <input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
+        <button class="br-btn" type="submit" id="br-submit">¡Girar la ruleta!</button>
+        <p class="br-fine">Una participación por persona. Al participar aceptás las bases y condiciones.</p>
+      </form>
     </div>
   </div>
   <canvas id="br-confetti"></canvas>
@@ -227,13 +242,12 @@
   // Los cupones se tienen que usar dentro de las 48 hs. 'Suerte la próxima' no da cupón.
   var VENCE = 'Válido por 48 hs';
   var PREMIOS = [
-    { id: 'monto',  titulo: '$15.000 OFF',          label: '$15.000 OFF\nDESDE $150.000', peso: 25, tamano: 60, bg: '#8F1526', fg: '#FBF3E4', cupon: 'RULETA15K',  vence: 'En toda la tienda, con compras desde $150.000 · ' + VENCE },
-    { id: 'pant',   titulo: '25% OFF en pantalones', label: '25% OFF\nPANTALONES',         peso: 15, tamano: 50, bg: '#FBF3E4', fg: '#5E0E19', cupon: 'PANTALON25', vence: 'En pantalones y jeans · ' + VENCE },
-    { id: 'verano', titulo: '15% OFF en bermudas',   label: '15% OFF\nBERMUDAS',           peso: 20, tamano: 55, bg: '#1F4A38', fg: '#FBF3E4', cupon: 'VERANO15',   vence: 'En bermudas y shorts de baño · ' + VENCE },
-    { id: 'envio',  titulo: 'envío gratis',          label: 'ENVÍO GRATIS\nDESDE $100.000', peso: 10, tamano: 45, bg: '#5E0E19', fg: '#F0D49A', cupon: 'ENVIO100',   vence: 'Con compras desde $100.000 · ' + VENCE },
-    { id: 'calz',   titulo: '20% OFF en calzado',    label: '20% OFF\nCALZADO',            peso: 15, tamano: 50, bg: '#E9C97F', fg: '#5E0E19', cupon: 'CALZADO20',  vence: 'En zapatillas, sandalias y calzado · ' + VENCE },
-    { id: 'lose',   titulo: '',                      label: 'SUERTE\nLA PRÓXIMA',          peso: 25, tamano: 45, bg: '#3F3D38', fg: '#FBF3E4', cupon: '' },
-    { id: 'acce',   titulo: '30% OFF en accesorios', label: '30% OFF\nACCESORIOS',         peso: 15, tamano: 50, bg: '#ffffff', fg: '#8F1526', cupon: 'ACCE30',     vence: 'En accesorios, con compras desde $100.000 · ' + VENCE }
+    { id: 'envio', titulo: 'envío gratis',          label: 'ENVÍO GRATIS\nDESDE $100.000', peso: 25, tamano: 50, bg: '#8F1526', fg: '#FBF3E4', cupon: 'ENVIO100',   vence: 'Envío gratis en compras desde $100.000 · ' + VENCE },
+    { id: 'monto', titulo: '$15.000 de descuento',  label: '$15.000 OFF\nDESDE $150.000',  peso: 8,  tamano: 55, bg: '#FBF3E4', fg: '#5E0E19', cupon: 'RULETA15K',  vence: '$15.000 de descuento en compras mayores a $150.000 · ' + VENCE },
+    { id: 'calz',  titulo: '15% OFF en calzado',    label: '15% OFF\nCALZADO',            peso: 20, tamano: 50, bg: '#1F4A38', fg: '#FBF3E4', cupon: 'CALZADO15',  vence: '15% OFF en calzado · ' + VENCE },
+    { id: 'pant',  titulo: '25% OFF en pantalones', label: '25% OFF\nPANTALONES',         peso: 9,  tamano: 55, bg: '#5E0E19', fg: '#F0D49A', cupon: 'PANTALON25', vence: '25% OFF en pantalones, compra mínima $56.000 · ' + VENCE },
+    { id: 'lose',  titulo: '',                      label: 'SUERTE\nLA PRÓXIMA',          peso: 18, tamano: 40, bg: '#3F3D38', fg: '#FBF3E4', cupon: '' },
+    { id: 'acce',  titulo: '20% OFF en accesorios', label: '20% OFF\nACCESORIOS',         peso: 20, tamano: 50, bg: '#E9C97F', fg: '#5E0E19', cupon: 'ACCE20',     vence: '20% OFF en accesorios, compra mínima $15.000 · ' + VENCE }
   ];
 
   /* ═══════════════════════════════════════════════════════ */
@@ -253,7 +267,7 @@
 
   /* ───── Abrir / cerrar ───── */
   function open() {
-    root.classList.add('is-open'); document.body.style.overflow = 'hidden'; ocultarCupon();
+    root.classList.add('is-open'); document.body.style.overflow = 'hidden'; ocultarCupon(); cerrarForm();
     startSnow(); drawWheel(0);
   }
   function close(snooze) {
@@ -283,8 +297,11 @@
       .then(function (r) { clearTimeout(t); return r; });
   }
 
-  /* ───── Formulario ───── */
-  var form = $('#br-step-form');
+  /* ───── Formulario (aparece al tocar para girar) ───── */
+  var form = $('#br-step-form'), layer = $('#br-formlayer');
+  function abrirForm() { layer.classList.add('is-on'); setTimeout(function () { try { form.elements.nombre.focus(); } catch (e) {} }, 120); }
+  function cerrarForm() { layer.classList.remove('is-on'); }
+  $('#br-formback').addEventListener('click', cerrarForm);
   function setErr(input, bad) { input.classList.toggle('is-bad', bad); input.closest('.br-f').classList.toggle('has-err', bad); }
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -299,15 +316,15 @@
     post({ action: 'registro', nombre: n, apellido: a, email: m,
            pagina: location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop' })
       .then(function (r) {
-        btn.disabled = false; btn.textContent = 'Quiero participar';
+        btn.disabled = false; btn.textContent = '¡Girar la ruleta!';
         if (r && r.yaParticipo) {                    // ese email ya jugó antes (quizás en otro dispositivo)
           var p = PREMIOS.filter(function (x) { return x.label.replace('\n', ' ') === r.premio; })[0] || PREMIOS[0];
           var cup = r.cupon || p.cupon || '';
           lsSet({ email: m, nombre: n, premio: r.premio, cupon: cup, titulo: p.titulo || '', vence: p.vence || '', ganado: r.ganado || Date.now() });
-          played = true; return showResult(p, true, cup);
+          played = true; cerrarForm(); return showResult(p, true, cup);
         }
         lsSet({ email: m, nombre: n });
-        $('#br-name').textContent = n; show('#br-step-wheel'); drawWheel(rot);
+        cerrarForm(); girar();
       });
   });
 
@@ -375,7 +392,13 @@
   var easeOut = function (x) { return 1 - Math.pow(1 - x, 4); };
   $('#br-spin').addEventListener('click', function () {
     if (spinning || played) return;
-    spinning = true; played = true; this.disabled = true; this.textContent = 'Girando…';
+    if (!user) { abrirForm(); return; }          // primero piden los datos, después gira
+    girar();
+  });
+  function girar() {
+    if (spinning || played) return;
+    var sb = $('#br-spin');
+    spinning = true; played = true; sb.disabled = true; sb.textContent = 'Girando…';
     var win = elegir(), p = PREMIOS[win];
     // cae en un punto al azar del gajo (evitando los bordes) → a veces "casi" cae en el vecino
     var target = p.a0 + (p.a1 - p.a0) * (0.12 + Math.random() * 0.76);
@@ -399,7 +422,7 @@
       spinning = false;
       setTimeout(function () { showResult(p, false); }, 700);
     })(t0);
-  });
+  }
 
   /* ───── Resultado ───── */
   function showResult(p, repetido, cuponGuardado) {
@@ -529,7 +552,7 @@
   /* ───── Arranque ───── */
   var params = new URLSearchParams(location.search);
   window.BravoRuleta = {
-    open: function () { show('#br-step-form'); open(); },
+    open: function () { show('#br-step-wheel'); open(); },
     reset: function () { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); }
   };
   if (params.get('ruleta') === 'reset') { try { localStorage.removeItem(KEY); } catch (e) {} }
