@@ -106,8 +106,8 @@
     <div class="br-body">
       <!-- PASO 1: datos -->
       <form class="br-step is-active" id="br-step-form" novalidate autocomplete="on">
-        <h2 id="br-title">Jugá y ganá un <em>regalo</em></h2>
-        <p class="br-sub">Completá tus datos para participar de las promociones de estas fiestas. ¡Girás la ruleta y listo!</p>
+        <h2 id="br-title">Girá y ganá un <em>descuento</em></h2>
+        <p class="br-sub">Completá tus datos y girá la ruleta. ¡Todos ganan un cupón para estas fiestas!</p>
         <div class="br-row">
           <label class="br-f"><span>Nombre</span><input type="text" name="nombre" autocomplete="given-name" maxlength="60"><div class="br-err">Ingresá tu nombre</div></label>
           <label class="br-f"><span>Apellido</span><input type="text" name="apellido" autocomplete="family-name" maxlength="60"><div class="br-err">Ingresá tu apellido</div></label>
@@ -173,13 +173,15 @@
                 una promo grande puede ser difícil de sacar y una chica, fácil. ¡A jugar con eso!
      - cupon:   código que se muestra al ganar (vacío = no gana nada).
      - vence:   texto debajo del cupón. */
+  // Todos ganan. Los cupones se tienen que usar dentro de las 48 hs.
+  var VENCE = 'Válido por 48 hs';
   var PREMIOS = [
-    { id: 'lose',  label: 'SUERTE\nLA PRÓXIMA', peso: 30, tamano: 45, bg: '#FBF3E4', fg: '#5E0E19', cupon: '' },
-    { id: 'promo1', label: 'PROMO 1', peso: 25, tamano: 70, bg: '#8F1526', fg: '#FBF3E4', cupon: 'BRAVO-PROMO1', vence: 'Válido por 48 hs' },
-    { id: 'promo4', label: 'PROMO 4', peso: 6,  tamano: 40, bg: '#E9C97F', fg: '#5E0E19', cupon: 'BRAVO-PROMO4', vence: 'Válido por 48 hs' },
-    { id: 'promo2', label: 'PROMO 2', peso: 18, tamano: 60, bg: '#1F4A38', fg: '#FBF3E4', cupon: 'BRAVO-PROMO2', vence: 'Válido por 48 hs' },
-    { id: 'promo5', label: 'PROMO 5', peso: 3,  tamano: 28, bg: '#5E0E19', fg: '#F0D49A', cupon: 'BRAVO-PROMO5', vence: 'Válido por 48 hs' },
-    { id: 'promo3', label: 'PROMO 3', peso: 12, tamano: 50, bg: '#ffffff', fg: '#8F1526', cupon: 'BRAVO-PROMO3', vence: 'Válido por 48 hs' }
+    { id: 'monto',  titulo: '$15.000 OFF',          label: '$15.000 OFF\nDESDE $150.000', peso: 25, tamano: 60, bg: '#8F1526', fg: '#FBF3E4', cupon: 'RULETA15K',  vence: 'En toda la tienda, con compras desde $150.000 · ' + VENCE },
+    { id: 'pant',   titulo: '25% OFF en pantalones', label: '25% OFF\nPANTALONES',         peso: 15, tamano: 50, bg: '#FBF3E4', fg: '#5E0E19', cupon: 'PANTALON25', vence: 'En pantalones y jeans · ' + VENCE },
+    { id: 'verano', titulo: '15% OFF en bermudas',   label: '15% OFF\nBERMUDAS',           peso: 20, tamano: 55, bg: '#1F4A38', fg: '#FBF3E4', cupon: 'VERANO15',   vence: 'En bermudas y shorts de baño · ' + VENCE },
+    { id: 'envio',  titulo: 'envío gratis',          label: 'ENVÍO GRATIS\nDESDE $100.000', peso: 10, tamano: 45, bg: '#5E0E19', fg: '#F0D49A', cupon: 'ENVIO100',   vence: 'Con compras desde $100.000 · ' + VENCE },
+    { id: 'calz',   titulo: '20% OFF en calzado',    label: '20% OFF\nCALZADO',            peso: 15, tamano: 50, bg: '#E9C97F', fg: '#5E0E19', cupon: 'CALZADO20',  vence: 'En zapatillas, sandalias y calzado · ' + VENCE },
+    { id: 'acce',   titulo: '30% OFF en accesorios', label: '30% OFF\nACCESORIOS',         peso: 15, tamano: 50, bg: '#ffffff', fg: '#8F1526', cupon: 'ACCE30',     vence: 'En accesorios, con compras desde $100.000 · ' + VENCE }
   ];
 
   /* ═══════════════════════════════════════════════════════ */
@@ -352,13 +354,13 @@
     $('#br-coupon').style.display = gano ? '' : 'none';
     $('#br-copy').style.display = gano ? '' : 'none';
     if (gano) {
-      $('#br-res-title').textContent = repetido ? 'Ya participaste' : '¡Ganaste ' + p.label.toLowerCase().replace(/(^|\s)\S/g, function (m) { return m.toUpperCase(); }) + '!';
+      $('#br-res-title').textContent = repetido ? 'Ya participaste' : '¡Ganaste ' + (p.titulo || p.label.replace('\n', ' ')) + '!';
       $('#br-res-text').textContent = repetido
-        ? 'Este email ya jugó. Este es tu cupón, ¡usalo en tu próxima compra!'
-        : (nombre ? nombre + ', ' : '') + 'copiá tu cupón y usalo en el carrito antes de finalizar la compra.';
+        ? 'Este email ya jugó. Este es tu cupón: usalo dentro de las 48 hs.'
+        : (nombre ? nombre + ', ' : '') + 'copiá tu cupón y usalo en el carrito antes de finalizar la compra. ¡Tenés 48 hs para aprovecharlo!';
       $('#br-code').textContent = cuponGuardado || p.cupon;
       $('#br-coupon-note').textContent = p.vence || '';
-      $('#br-res-fine').textContent = 'Sacale una captura por las dudas. Sujeto a bases y condiciones.';
+      $('#br-res-fine').textContent = 'El cupón se tiene que usar dentro de las 48 hs. Sacale una captura por las dudas. Sujeto a bases y condiciones.';
       confetti();
     } else {
       $('#br-res-title').textContent = repetido ? 'Ya participaste' : 'Casi casi…';
