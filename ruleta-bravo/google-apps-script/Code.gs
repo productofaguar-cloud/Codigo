@@ -2,7 +2,7 @@
  * @OnlyCurrentDoc
  * (Esa línea limita el permiso a ESTA planilla; evita el aviso de "app bloqueada".)
  *
- * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets  (v3)
+ * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets  (v4)
  *
  * ── SI YA TENÉS LA VERSIÓN ANTERIOR INSTALADA ──
  * 1. Extensiones > Apps Script: borrá todo el código y pegá este archivo completo. Guardá.
@@ -46,7 +46,7 @@ function doPost(e) {
 
 // Para probar la URL desde el navegador
 function doGet() {
-  return json_({ ok: true, servicio: 'ruleta-bravo', version: 3 });
+  return json_({ ok: true, servicio: 'ruleta-bravo', version: 4 });
 }
 
 function registrar_(sheet, col, d) {
@@ -65,7 +65,8 @@ function registrar_(sheet, col, d) {
       yaParticipo: true,
       premio: premio,
       cupon: sheet.getRange(fila, col['Cupón']).getValue(),
-      ganado: horaGanado_(sheet, col, fila)
+      ganado: horaGanado_(sheet, col, fila),
+      diag: diag_(sheet, col, fila)
     };
   }
 
@@ -88,17 +89,23 @@ function consultar_(sheet, col, d) {
   if (fila < 0) return { ok: true, yaParticipo: false };
   const premio = sheet.getRange(fila, col['Premio']).getValue();
   if (premio === '' || premio === 'Pendiente') return { ok: true, yaParticipo: false };
-  return { ok: true, yaParticipo: true, premio: premio, cupon: sheet.getRange(fila, col['Cupón']).getValue(), ganado: horaGanado_(sheet, col, fila) };
+  return { ok: true, yaParticipo: true, premio: premio, cupon: sheet.getRange(fila, col['Cupón']).getValue(), ganado: horaGanado_(sheet, col, fila), diag: diag_(sheet, col, fila) };
 }
 
-// Valor de celda -> milisegundos. Acepta fechas reales y textos tipo "16/12/2026 14:30:05".
+// Valor de celda -> milisegundos. Acepta fechas reales y textos como "16/12/2026 14:30:05" (aunque tengan
+// espacios raros o un apóstrofe adelante). Devuelve null si no se entiende (o si es sólo una hora sin fecha).
 function aMs_(v) {
-  if (v instanceof Date) return v.getTime();
+  if (v instanceof Date) {
+    const t = v.getTime();
+    return (isNaN(t) || t < 946684800000) ? null : t;      // < año 2000 = celda con sólo hora
+  }
+  if (typeof v === 'number') return v > 1e11 ? v : null;
   if (typeof v === 'string' && v) {
-    const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    const s = v.replace(/\u00a0/g, ' ');
+    let m = s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})(?:[ ,T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
     if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
-    const t = Date.parse(v);
-    if (!isNaN(t)) return t;
+    m = s.match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
   }
   return null;
 }
@@ -107,6 +114,12 @@ function aMs_(v) {
 // Así la cuenta regresiva SIEMPRE sale de lo que dice la planilla y nunca se reinicia.
 function horaGanado_(sheet, col, fila) {
   return aMs_(sheet.getRange(fila, col['Premio ganado el']).getValue()) || aMs_(sheet.getRange(fila, col['Fecha']).getValue()) || null;
+}
+
+// Para diagnóstico: qué texto hay realmente en esas celdas.
+function diag_(sheet, col, fila) {
+  const a = sheet.getRange(fila, col['Premio ganado el']).getValue(), b = sheet.getRange(fila, col['Fecha']).getValue();
+  return { ganadoCelda: String(a) + ' [' + typeof a + ']', fechaCelda: String(b) + ' [' + typeof b + ']' };
 }
 
 function guardarPremio_(sheet, col, d) {

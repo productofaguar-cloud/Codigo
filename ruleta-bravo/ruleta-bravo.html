@@ -332,6 +332,7 @@
            pagina: location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop' })
       .then(function (r) {
         btn.disabled = false; btn.textContent = consulta ? 'Ver mi cupón' : '¡Girar la ruleta!';
+        if (r && r.diag) console.info('[Ruleta] datos del servidor', r);
         if (r && r.yaParticipo) {                    // ese email ya jugó antes (quizás en otro dispositivo)
           var p = PREMIOS.filter(function (x) { return x.label.replace('\n', ' ') === r.premio; })[0] || PREMIOS[0];
           var cup = r.cupon || p.cupon || '';
