@@ -2,7 +2,7 @@
  * @OnlyCurrentDoc
  * (Esa línea limita el permiso a ESTA planilla; evita el aviso de "app bloqueada".)
  *
- * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets  (v2)
+ * BRAVO · Ruleta de fiestas — receptor de datos para Google Sheets  (v3)
  *
  * ── SI YA TENÉS LA VERSIÓN ANTERIOR INSTALADA ──
  * 1. Extensiones > Apps Script: borrá todo el código y pegá este archivo completo. Guardá.
@@ -34,6 +34,7 @@ function doPost(e) {
     const sheet = obtenerHoja_();
     const col = columnas_(sheet);
     if (data.action === 'registro') return json_(registrar_(sheet, col, data));
+    if (data.action === 'consulta') return json_(consultar_(sheet, col, data));
     if (data.action === 'premio') return json_(guardarPremio_(sheet, col, data));
     return json_({ ok: false, error: 'accion_invalida' });
   } catch (err) {
@@ -45,7 +46,7 @@ function doPost(e) {
 
 // Para probar la URL desde el navegador
 function doGet() {
-  return json_({ ok: true, servicio: 'ruleta-bravo', version: 2 });
+  return json_({ ok: true, servicio: 'ruleta-bravo', version: 3 });
 }
 
 function registrar_(sheet, col, d) {
@@ -59,13 +60,12 @@ function registrar_(sheet, col, d) {
     const premio = sheet.getRange(fila, col['Premio']).getValue();
     const yaJugo = premio !== '' && premio !== 'Pendiente';
     if (!yaJugo) return { ok: true, yaParticipo: false };
-    const ganado = sheet.getRange(fila, col['Premio ganado el']).getValue();
     return {
       ok: true,
       yaParticipo: true,
       premio: premio,
       cupon: sheet.getRange(fila, col['Cupón']).getValue(),
-      ganado: ganado instanceof Date ? ganado.getTime() : null
+      ganado: horaGanado_(sheet, col, fila)
     };
   }
 
@@ -81,6 +81,34 @@ function registrar_(sheet, col, d) {
   return { ok: true, yaParticipo: false };
 }
 
+// Sólo mira si ese email ya participó (no registra nada). Lo usa "¿Ya participaste? Ver mi cupón".
+function consultar_(sheet, col, d) {
+  const email = String(d.email || '').trim().toLowerCase();
+  const fila = buscarFila_(sheet, col, email);
+  if (fila < 0) return { ok: true, yaParticipo: false };
+  const premio = sheet.getRange(fila, col['Premio']).getValue();
+  if (premio === '' || premio === 'Pendiente') return { ok: true, yaParticipo: false };
+  return { ok: true, yaParticipo: true, premio: premio, cupon: sheet.getRange(fila, col['Cupón']).getValue(), ganado: horaGanado_(sheet, col, fila) };
+}
+
+// Valor de celda -> milisegundos. Acepta fechas reales y textos tipo "16/12/2026 14:30:05".
+function aMs_(v) {
+  if (v instanceof Date) return v.getTime();
+  if (typeof v === 'string' && v) {
+    const m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
+    const t = Date.parse(v);
+    if (!isNaN(t)) return t;
+  }
+  return null;
+}
+
+// Hora desde la que corre el cupón: "Premio ganado el"; si está vacía, la hora de registro (columna Fecha).
+// Así la cuenta regresiva SIEMPRE sale de lo que dice la planilla y nunca se reinicia.
+function horaGanado_(sheet, col, fila) {
+  return aMs_(sheet.getRange(fila, col['Premio ganado el']).getValue()) || aMs_(sheet.getRange(fila, col['Fecha']).getValue()) || null;
+}
+
 function guardarPremio_(sheet, col, d) {
   const email = String(d.email || '').trim().toLowerCase();
   const fila = buscarFila_(sheet, col, email);
@@ -89,10 +117,11 @@ function guardarPremio_(sheet, col, d) {
   const celdaPremio = sheet.getRange(fila, col['Premio']);
   // Sólo se escribe una vez: evita que se pise el premio
   if (celdaPremio.getValue() !== 'Pendiente') {
-    const g = sheet.getRange(fila, col['Premio ganado el']).getValue();
-    return { ok: true, sinCambios: true, ganado: g instanceof Date ? g.getTime() : null };
+    return { ok: true, sinCambios: true, ganado: horaGanado_(sheet, col, fila) };
   }
-  const ahora = new Date();
+  // Si el navegador mandó la hora real del giro (reintento por mala señal), se respeta; si no, ahora.
+  const hora = Number(d.ganado), tope = Date.now();
+  const ahora = (hora > tope - 49 * 36e5 && hora <= tope) ? new Date(hora) : new Date();
   celdaPremio.setValue(limpiar_(d.premio));
   sheet.getRange(fila, col['Cupón']).setValue(limpiar_(d.cupon));
   sheet.getRange(fila, col['Premio ganado el']).setValue(ahora).setNumberFormat('dd/mm/yyyy hh:mm:ss');

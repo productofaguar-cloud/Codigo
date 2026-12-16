@@ -85,6 +85,9 @@
   #bravo-ruleta .br-formcard h2{font-size:28px}
   #bravo-ruleta .br-formcard .br-sub{margin-bottom:14px}
   #bravo-ruleta .br-res-badge.br-mini{width:52px;height:52px;font-size:26px;margin-bottom:8px}
+  #bravo-ruleta .is-consulta .br-row,#bravo-ruleta .is-consulta .br-fine{display:none}
+  #bravo-ruleta .br-consulta-msg{text-align:center;margin:0 0 10px;font-size:12px}
+  #bravo-ruleta .br-consulta-msg.is-on{display:block}
   #bravo-ruleta .br-formback{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:50%;border:0;background:#f3e9d6;color:var(--vino2);font-size:16px;cursor:pointer}
 
   /* Resultado */
@@ -157,6 +160,7 @@
           <div class="br-hub"><img alt="Bravo" src="data:image/png;base64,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"></div>
         </div>
         <button class="br-btn" type="button" id="br-spin">¡Girar!</button>
+        <button class="br-skip" type="button" id="br-ya">¿Ya participaste? Ver mi cupón</button>
       </div>
 
       <!-- PASO 3: resultado -->
@@ -185,14 +189,15 @@
       <form class="br-formcard" id="br-step-form" novalidate autocomplete="on">
         <button class="br-formback" type="button" id="br-formback" aria-label="Volver">←</button>
         <div class="br-res-badge br-mini">🎁</div>
-        <h2>¡Un último paso!</h2>
-        <p class="br-sub">Completá tus datos y la ruleta empieza a girar.</p>
+        <h2 id="br-form-title">¡Un último paso!</h2>
+        <p class="br-sub" id="br-form-sub">Completá tus datos y la ruleta empieza a girar.</p>
         <div class="br-row">
           <label class="br-f"><span>Nombre</span><input type="text" name="nombre" autocomplete="given-name" maxlength="60"><div class="br-err">Ingresá tu nombre</div></label>
           <label class="br-f"><span>Apellido</span><input type="text" name="apellido" autocomplete="family-name" maxlength="60"><div class="br-err">Ingresá tu apellido</div></label>
         </div>
         <label class="br-f"><span>Email</span><input type="email" name="email" autocomplete="email" inputmode="email" maxlength="120"><div class="br-err">Ingresá un email válido</div></label>
         <div class="br-hp" aria-hidden="true"><label>No completar <input type="text" name="web" tabindex="-1" autocomplete="off"></label></div>
+        <div class="br-err br-consulta-msg" id="br-consulta-msg">No encontramos una participación con ese email.</div>
         <button class="br-btn" type="submit" id="br-submit">¡Girar la ruleta!</button>
         <p class="br-fine">Una participación por persona. Al participar aceptás las bases y condiciones.</p>
       </form>
@@ -299,7 +304,15 @@
 
   /* ───── Formulario (aparece al tocar para girar) ───── */
   var form = $('#br-step-form'), layer = $('#br-formlayer');
-  function abrirForm() { layer.classList.add('is-on'); setTimeout(function () { try { form.elements.nombre.focus(); } catch (e) {} }, 120); }
+  function modoForm(consulta) {
+    layer.classList.toggle('is-consulta', !!consulta);
+    $('#br-form-title').textContent = consulta ? 'Ver mi cupón' : '¡Un último paso!';
+    $('#br-form-sub').textContent = consulta ? 'Ingresá el email con el que participaste.' : 'Completá tus datos y la ruleta empieza a girar.';
+    $('#br-submit').textContent = consulta ? 'Ver mi cupón' : '¡Girar la ruleta!';
+    $('#br-consulta-msg').classList.remove('is-on');
+  }
+  $('#br-ya').addEventListener('click', function () { if (!spinning && !played) { modoForm(true); abrirForm(); } });
+  function abrirForm() { layer.classList.add('is-on'); setTimeout(function () { try { (layer.classList.contains('is-consulta') ? form.elements.email : form.elements.nombre).focus(); } catch (e) {} }, 120); }
   function cerrarForm() { layer.classList.remove('is-on'); }
   $('#br-formback').addEventListener('click', cerrarForm);
   function setErr(input, bad) { input.classList.toggle('is-bad', bad); input.closest('.br-f').classList.toggle('has-err', bad); }
@@ -307,22 +320,24 @@
     e.preventDefault();
     var f = form.elements;
     var n = f.nombre.value.trim(), a = f.apellido.value.trim(), m = f.email.value.trim().toLowerCase();
-    var okN = n.length >= 2, okA = a.length >= 2, okM = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+    var consulta = layer.classList.contains('is-consulta');
+    var okN = consulta || n.length >= 2, okA = consulta || a.length >= 2, okM = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
     setErr(f.nombre, !okN); setErr(f.apellido, !okA); setErr(f.email, !okM);
     if (!(okN && okA && okM)) return;
     if (f.web.value) return;                        // honeypot: un bot completó el campo oculto
     var btn = $('#br-submit'); btn.disabled = true; btn.textContent = 'Un segundo…';
-    user = { nombre: n, apellido: a, email: m };
-    post({ action: 'registro', nombre: n, apellido: a, email: m,
+    if (!consulta) user = { nombre: n, apellido: a, email: m };
+    post({ action: consulta ? 'consulta' : 'registro', nombre: n, apellido: a, email: m,
            pagina: location.href, dispositivo: /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop' })
       .then(function (r) {
-        btn.disabled = false; btn.textContent = '¡Girar la ruleta!';
+        btn.disabled = false; btn.textContent = consulta ? 'Ver mi cupón' : '¡Girar la ruleta!';
         if (r && r.yaParticipo) {                    // ese email ya jugó antes (quizás en otro dispositivo)
           var p = PREMIOS.filter(function (x) { return x.label.replace('\n', ' ') === r.premio; })[0] || PREMIOS[0];
           var cup = r.cupon || p.cupon || '';
-          lsSet({ email: m, nombre: n, premio: r.premio, cupon: cup, titulo: p.titulo || '', vence: p.vence || '', ganado: r.ganado || Date.now() });
+          lsSet({ email: m, nombre: n, premio: r.premio, cupon: cup, titulo: p.titulo || '', vence: p.vence || '', ganado: r.ganado || 0, sync: true });   // si el servidor no sabe la hora, NO inventamos una nueva
           played = true; cerrarForm(); return showResult(p, true, cup);
         }
+        if (consulta) { $('#br-consulta-msg').classList.add('is-on'); return; }   // no encontramos participación
         lsSet({ email: m, nombre: n });
         cerrarForm(); girar();
       });
@@ -393,11 +408,18 @@
     rafId = requestAnimationFrame(loop);
   }
 
+  /* Guarda el premio en la planilla; si falla (mala señal), se reintenta en la próxima visita */
+  function enviarPremio(email, premio, cupon, ganado) {
+    post({ action: 'premio', email: email, premio: premio, cupon: cupon, ganado: ganado }).then(function (r) {
+      if (r && r.ok && !r.prueba) { var st = lsGet(); if (st && st.email === email) { st.sync = true; if (r.ganado) st.ganado = r.ganado; lsSet(st); } }
+    });
+  }
+
   /* ───── Giro ───── */
   var easeOut = function (x) { return 1 - Math.pow(1 - x, 4); };
   $('#br-spin').addEventListener('click', function () {
     if (spinning || played) return;
-    if (!user) { abrirForm(); return; }          // primero piden los datos, después gira
+    if (!user) { modoForm(false); abrirForm(); return; }          // primero piden los datos, después gira
     girar();
   });
   function girar() {
@@ -413,8 +435,9 @@
     lastIdx = idxAtPointer(rot);
     cancelAnimationFrame(rafId);
     // guardamos el resultado ya mismo (si cierran la pestaña, no pueden volver a girar)
-    lsSet({ email: user.email, nombre: user.nombre, premio: p.label.replace('\n', ' '), cupon: p.cupon || '', titulo: p.titulo || '', vence: p.vence || '', ganado: Date.now() });
-    post({ action: 'premio', email: user.email, premio: p.label.replace('\n', ' '), cupon: p.cupon });
+    var ganadoEn = Date.now();
+    lsSet({ email: user.email, nombre: user.nombre, premio: p.label.replace('\n', ' '), cupon: p.cupon || '', titulo: p.titulo || '', vence: p.vence || '', ganado: ganadoEn });
+    enviarPremio(user.email, p.label.replace('\n', ' '), p.cupon || '', ganadoEn);
 
     (function frame(now) {
       var k = Math.min((now - t0) / dur, 1);
@@ -563,6 +586,7 @@
   if (params.get('ruleta') === 'reset') { try { localStorage.removeItem(KEY); } catch (e) {} }
   var saved = lsGet();
   var bloqueado = saved && (saved.premio || (saved.hasta && saved.hasta > Date.now()));
+  if (saved && saved.premio && saved.email && !saved.sync) enviarPremio(saved.email, saved.premio, saved.cupon || '', saved.ganado || Date.now());
   if (saved && saved.premio) mostrarCupon();       // ya jugó: sólo el cartelito con su cupón y las horas que le quedan
   if (params.get('ruleta') === '1' || !bloqueado) {
     setTimeout(function () { open(); rafId = requestAnimationFrame(loop); }, params.get('ruleta') === '1' ? 0 : CONFIG.DELAY_MS);
