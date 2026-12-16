@@ -126,6 +126,7 @@
   #bravo-ruleta-cupon .brc-note{margin:6px 0 10px;font-size:10.5px;line-height:1.4;color:#6b5a52}
   #bravo-ruleta-cupon .brc-left{font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
   #bravo-ruleta-cupon .brc-big{font-family:'Cormorant Garamond',Georgia,serif;font-size:40px;line-height:1.05;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;margin:2px 0 12px}
+  #bravo-ruleta-cupon.sin-hora .brc-left{display:none}
   #bravo-ruleta-cupon .brc-copy{width:100%;padding:12px;border-radius:40px;border:2px solid #8F1526;background:#8F1526;color:#fff6e3;cursor:pointer;font:700 12px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase}
   #bravo-ruleta-cupon .brc-copy:hover{background:#F0D49A;border-color:#F0D49A;color:#5E0E19}
   @keyframes br-fade{from{opacity:0}to{opacity:1}}
@@ -520,13 +521,16 @@
   function mostrarCupon() {
     clearInterval(cuponId);
     var st = lsGet() || {}, fin = finCupon(st);
-    if (!st.cupon || !fin || fin <= Date.now()) { cuponEl.style.display = 'none'; return; }   // sin cupón o ya vencido: no se muestra
+    if (!st.cupon || (fin && fin <= Date.now())) { cuponEl.style.display = 'none'; return; }   // sin cupón o ya vencido: no se muestra
+    var sinHora = !fin;   // el servidor no tenía la hora: igual mostramos el cupón (sin cuenta regresiva)
+    cuponEl.classList.toggle('sin-hora', sinHora);
     document.getElementById('brc-code').textContent = st.cupon;
     document.getElementById('brc-mini-code').textContent = st.cupon;
     document.getElementById('brc-title').textContent = st.titulo ? '¡Ganaste ' + st.titulo + '!' : '¡Tenés un cupón!';
     document.getElementById('brc-note').textContent = st.vence || '';
     cuponEl.style.display = 'block';
     function pad(x) { return (x < 10 ? '0' : '') + x; }
+    if (sinHora) { document.getElementById('brc-mini-time').textContent = ''; document.getElementById('brc-big').textContent = 'ACTIVO'; return; }
     function tick() {
       var ms = fin - Date.now();
       if (ms <= 0) { ocultarCupon(); return; }
