@@ -231,6 +231,7 @@
     // URL de la aplicación web de Google Apps Script (termina en /exec).
     // Vacío = modo prueba: no guarda nada, sólo muestra en consola.
     SCRIPT_URL: 'https://script.google.com/macros/s/AKfycbxvaWz4XOfrSGBm8P_xPWYV-Snagp7ShmChaSMFA7GpJgzvUjSG_wat1i3bS2xyjZ8a/exec',
+    RULETA_ACTIVA: false,        // false = ruleta PAUSADA: no se abre más, pero el cartelito con el cupón y la cuenta regresiva sigue para quienes ya ganaron. true = vuelve a abrirse.
     DELAY_MS: 1500,              // cuánto tarda en aparecer el pop-up al entrar
     DIAS_SIN_MOLESTAR: 3,        // si toca "No, gracias", no vuelve a aparecer por X días
     GIRO_SEGUNDOS: 6,            // duración del giro
@@ -593,7 +594,7 @@
   var bloqueado = saved && (saved.premio || (saved.hasta && saved.hasta > Date.now()));
   if (saved && saved.premio && saved.email && !saved.sync) enviarPremio(saved.email, saved.premio, saved.cupon || '', saved.ganado || Date.now());
   if (saved && saved.premio) mostrarCupon();       // ya jugó: sólo el cartelito con su cupón y las horas que le quedan
-  if (params.get('ruleta') === '1' || !bloqueado) {
+  if (params.get('ruleta') === '1' || (CONFIG.RULETA_ACTIVA && !bloqueado)) {
     setTimeout(function () { open(); rafId = requestAnimationFrame(loop); }, params.get('ruleta') === '1' ? 0 : CONFIG.DELAY_MS);
   }
   // El bucle de dibujo sólo corre mientras se ve la ruleta (ahorra batería)
