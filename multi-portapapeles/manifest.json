@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Multi-Portapapeles",
+  "version": "1.0.0",
+  "description": "Juntá varias imágenes, archivos o textos y pegalos todos juntos de una sola vez.",
+  "permissions": ["contextMenus", "storage", "unlimitedStorage", "sidePanel", "activeTab", "clipboardRead", "offscreen"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "action": { "default_title": "Multi-Portapapeles" },
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true, "run_at": "document_idle" }
+  ],
+  "commands": {
+    "add-clipboard": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Agregar lo que copiaste al apilado"
+    },
+    "paste-all": {
+      "suggested_key": { "default": "Alt+Shift+V" },
+      "description": "Pegar todo el apilado en el campo activo"
+    }
+  },
+  "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" }
+}
