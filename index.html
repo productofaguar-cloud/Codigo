@@ -32,6 +32,10 @@
 </main>
 <script>
 const $ = id => document.getElementById(id);
+if (location.protocol === "file:") {
+  $("estado").textContent = "Abriste el archivo suelto y así no puede descargar. Cerrá esta pestaña y hacé doble clic en iniciar.bat (Windows) o iniciar.command (Mac).";
+  $("boton").disabled = true;
+}
 $("formulario").addEventListener("submit", async evento => {
   evento.preventDefault();
   $("boton").disabled = true;
