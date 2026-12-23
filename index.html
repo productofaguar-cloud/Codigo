@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bajar audio de YouTube</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
+  main { width: 100%; max-width: 460px; }
+  h1 { font-size: 1.5rem; }
+  input, select, button { font: inherit; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #8888; }
+  button { background: #c4302b; color: #fff; border: 0; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  #estado { min-height: 1.5em; overflow-wrap: anywhere; }
+  small { opacity: .7; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Bajar audio de YouTube</h1>
+  <form id="formulario">
+    <input id="url" type="url" placeholder="Pegá el link del video" aria-label="Link del video" required>
+    <select id="formato" aria-label="Formato">
+      <option value="mp3">MP3 (compatible con todo)</option>
+      <option value="m4a">M4A (mejor calidad)</option>
+    </select>
+    <button id="boton">Descargar audio</button>
+  </form>
+  <p id="estado" role="status"></p>
+  <small>Usalo solo con contenido propio, libre de derechos o con permiso del autor.</small>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$("formulario").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  $("boton").disabled = true;
+  $("estado").textContent = "Preparando el audio… puede tardar un rato.";
+  try {
+    const respuesta = await fetch("/descargar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: $("url").value, formato: $("formato").value }),
+    });
+    if (!respuesta.ok) throw new Error((await respuesta.json()).error);
+    const nombre = decodeURIComponent(respuesta.headers.get("X-Nombre"));
+    const enlace = document.createElement("a");
+    enlace.href = URL.createObjectURL(await respuesta.blob());
+    enlace.download = nombre;
+    enlace.click();
+    setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
+    $("estado").textContent = "Listo: " + nombre;
+  } catch (error) {
+    $("estado").textContent = "Error: " + error.message;
+  } finally {
+    $("boton").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
