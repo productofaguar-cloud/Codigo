@@ -69,7 +69,7 @@
   </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.cjs"></script>
+<script src="mediabunny.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const MB = 1000 * 1000; // MB decimales: queda del lado seguro de cualquier límite
@@ -107,7 +107,7 @@ function targetBytes() {
 async function encode(info, videoBitrate, audioBitrate, isCancelled) {
   const M = window.Mediabunny;
   const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
-  const format = info.mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat();
+  const format = info.mp4 ? new M.Mp4OutputFormat({ fastStart: file.size > 300 * MB ? false : 'in-memory' }) : new M.WebMOutputFormat();
   const output = new M.Output({ format, target: new M.BufferTarget() });
 
   // Resolución acorde al bitrate, para que no se vea pixelado.
