@@ -55,7 +55,9 @@ $("formulario").addEventListener("submit", async evento => {
     setTimeout(() => URL.revokeObjectURL(enlace.href), 60000);
     $("estado").textContent = "Listo: " + nombre;
   } catch (error) {
-    $("estado").textContent = "Error: " + error.message;
+    $("estado").textContent = error instanceof TypeError
+      ? "La app no está encendida. Abrí iniciar.bat (Windows) o iniciar.command (Mac), dejá esa ventana abierta y usá la página que se abre sola."
+      : "Error: " + error.message;
   } finally {
     $("boton").disabled = false;
   }
