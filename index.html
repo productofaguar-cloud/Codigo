@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Achicar video</title>
+<meta name="claude:search" content="Herramienta para comprimir un video y bajar su peso en MB desde el navegador. Elegís el archivo y el tamaño máximo, y descargás el resultado. El video no se sube a ningún servidor.">
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --fg:#15171a; --mut:#5d646e; --line:#d8dce2; --acc:#2557d6; --accfg:#fff; --err:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111316; --card:#1a1d22; --fg:#eceef1; --mut:#9aa2ad; --line:#2f343c; --acc:#7ea2ff; --accfg:#0c1020; --err:#ff8a80; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,sans-serif; padding:24px 16px; }
+  main { max-width:520px; margin:0 auto; }
+  h1 { font-size:1.5rem; margin:0 0 4px; }
+  p { margin:0 0 16px; color:var(--mut); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; }
+  #drop { display:block; border:2px dashed var(--line); border-radius:12px; padding:28px 16px; text-align:center; cursor:pointer; background:var(--card); margin-bottom:12px; overflow-wrap:anywhere; }
+  #drop.over, #drop:focus-within { border-color:var(--acc); }
+  #file { position:absolute; opacity:0; width:1px; height:1px; }
+  label.f { display:block; font-weight:600; margin-bottom:6px; }
+  select, input[type=number] { width:100%; font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:12px; }
+  .check { display:flex; gap:8px; align-items:center; }
+  button { width:100%; font:inherit; font-weight:600; padding:12px; border-radius:8px; border:1px solid var(--acc); background:var(--acc); color:var(--accfg); cursor:pointer; margin-top:12px; }
+  button.sec { background:transparent; color:var(--acc); }
+  button:disabled { opacity:.45; cursor:default; }
+  progress { width:100%; height:12px; accent-color:var(--acc); }
+  video { width:100%; max-height:320px; border-radius:8px; background:#000; }
+  .err { color:var(--err); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Achicar video</h1>
+  <p>El video se procesa en tu dispositivo: no se sube a ningún lado.</p>
+
+  <label id="drop">
+    <input type="file" id="file" accept="video/*,.mkv,.mov">
+    <span id="name">Tocá para elegir un video, o arrastralo acá</span>
+  </label>
+
+  <div class="card">
+    <label class="f" for="preset">Tamaño máximo</label>
+    <select id="preset">
+      <option value="16">16 MB (WhatsApp)</option>
+      <option value="25" selected>25 MB (mail)</option>
+      <option value="50">50 MB</option>
+      <option value="100">100 MB</option>
+      <option value="half">La mitad del original</option>
+      <option value="custom">Otro…</option>
+    </select>
+    <input type="number" id="custom" min="1" step="1" placeholder="Tamaño en MB" aria-label="Tamaño en MB" hidden>
+    <label class="check"><input type="checkbox" id="mute"> Quitar el audio</label>
+    <button id="go" disabled>Comprimir</button>
+  </div>
+
+  <div class="card" id="work" hidden>
+    <progress id="bar" max="1" value="0" aria-label="Avance"></progress>
+    <div id="pct">0%</div>
+    <button class="sec" id="cancel">Cancelar</button>
+  </div>
+
+  <p id="msg" role="status"></p>
+
+  <div class="card" id="done" hidden>
+    <video id="preview" controls playsinline></video>
+    <p id="summary"></p>
+    <button id="save">Descargar</button>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mediabunny@1.66.8/dist/bundles/mediabunny.min.cjs"></script>
+<script>
+const $ = id => document.getElementById(id);
+const MB = 1000 * 1000; // MB decimales: queda del lado seguro de cualquier límite
+let file = null, result = null, running = null, url = null;
+
+const fmt = b => (b / MB).toLocaleString('es-AR', { maximumFractionDigits: 1 }) + ' MB';
+const say = (text, isError) => { $('msg').textContent = text; $('msg').className = isError ? 'err' : ''; };
+
+function pick(f) {
+  if (!f || running) return;
+  file = f; result = null;
+  $('name').textContent = f.name + ' — ' + fmt(f.size);
+  $('go').disabled = false;
+  $('done').hidden = true;
+  say('');
+}
+$('file').addEventListener('change', e => pick(e.target.files[0]));
+for (const ev of ['dragover', 'dragleave', 'drop']) {
+  $('drop').addEventListener(ev, e => {
+    e.preventDefault();
+    $('drop').classList.toggle('over', ev === 'dragover');
+    if (ev === 'drop') pick(e.dataTransfer.files[0]);
+  });
+}
+$('preset').addEventListener('change', () => { $('custom').hidden = $('preset').value !== 'custom'; });
+$('cancel').addEventListener('click', () => running && running.cancel());
+
+function targetBytes() {
+  const v = $('preset').value;
+  if (v === 'half') return file.size / 2;
+  return Number(v === 'custom' ? $('custom').value : v) * MB;
+}
+
+// Una pasada de conversión con un bitrate de video dado.
+async function encode(info, videoBitrate, audioBitrate, isCancelled) {
+  const M = window.Mediabunny;
+  const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
+  const format = info.mp4 ? new M.Mp4OutputFormat({ fastStart: 'in-memory' }) : new M.WebMOutputFormat();
+  const output = new M.Output({ format, target: new M.BufferTarget() });
+
+  // Resolución acorde al bitrate, para que no se vea pixelado.
+  const maxShort = videoBitrate > 2500000 ? 1080 : videoBitrate > 1000000 ? 720 : videoBitrate > 500000 ? 480 : 360;
+  const video = { codec: info.videoCodec, quality: new M.Quality({ bitrate: videoBitrate }), forceTranscode: true };
+  if (Math.min(info.width, info.height) > maxShort) {
+    if (info.width > info.height) video.height = maxShort; else video.width = maxShort;
+  }
+  const audio = audioBitrate
+    ? { codec: info.audioCodec, quality: new M.Quality({ bitrate: audioBitrate }), forceTranscode: true }
+    : { discard: true };
+
+  const conv = await M.Conversion.init({ input, output, video, audio, tracks: 'primary', showWarnings: false });
+  const lost = conv.discardedTracks.filter(d => d.reason !== 'discarded_by_user');
+  if (lost.some(d => d.track.type === 'video')) throw new Error('Este navegador no puede leer o crear este formato de video. Probá con Chrome o Edge actualizado.');
+  if (lost.some(d => d.track.type === 'audio')) throw new Error('Este navegador no puede convertir el audio. Marcá "Quitar el audio" o probá con Chrome o Edge.');
+  if (!conv.isValid) throw new Error('No se pudo preparar la conversión de este archivo.');
+  if (isCancelled()) throw new M.ConversionCanceledError();
+  running.conv = conv;
+  conv.onProgress = p => { $('bar').value = p; $('pct').textContent = Math.round(p * 100) + '%'; };
+  await conv.execute();
+  return new Blob([output.target.buffer], { type: info.mp4 ? 'video/mp4' : 'video/webm' });
+}
+
+async function inspect(mute) {
+  const M = window.Mediabunny;
+  const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
+  const video = await input.getPrimaryVideoTrack();
+  if (!video) throw new Error('Ese archivo no tiene video.');
+  const hasAudio = !mute && !!(await input.getPrimaryAudioTrack());
+  const duration = await input.computeDuration();
+  // MP4 (H.264 + AAC) si el navegador puede; si no, WebM.
+  const mp4 = await M.canEncodeVideo('avc') && (!hasAudio || await M.canEncodeAudio('aac'));
+  return {
+    width: await video.getDisplayWidth(), height: await video.getDisplayHeight(), duration, hasAudio, mp4,
+    videoCodec: mp4 ? 'avc' : await M.getFirstEncodableVideoCodec(['vp9', 'vp8']),
+    audioCodec: mp4 ? 'aac' : 'opus',
+  };
+}
+
+$('go').addEventListener('click', async () => {
+  if (!window.Mediabunny) return say('No se pudo cargar el compresor. Revisá la conexión y recargá la página.', true);
+  if (!('VideoEncoder' in window)) return say('Este navegador no permite comprimir video. Usá Chrome, Edge o Safari actualizado.', true);
+  const target = targetBytes();
+  if (!(target > 0)) return say('Escribí un tamaño en MB.', true);
+  if (target >= file.size) return say('El video ya pesa ' + fmt(file.size) + ', menos que el tamaño elegido.');
+
+  let cancelled = false;
+  running = { conv: null, cancel() { cancelled = true; this.conv && this.conv.cancel(); } };
+  $('go').disabled = $('file').disabled = true;
+  $('done').hidden = true; $('work').hidden = false; $('bar').value = 0; $('pct').textContent = '0%';
+  say('Comprimiendo… dejá esta pestaña abierta.');
+  try {
+    const info = await inspect($('mute').checked);
+    if (!info.videoCodec) throw new Error('Este navegador no puede crear video. Probá con Chrome.');
+    const total = target * 8 * 0.94 / info.duration;
+    const audioBitrate = info.hasAudio ? (total > 800000 ? 128000 : total > 300000 ? 96000 : 64000) : 0;
+    let videoBitrate = Math.floor(total - audioBitrate);
+    if (videoBitrate < 80000) throw new Error('Es muy poco tamaño para un video de ' + Math.round(info.duration) + ' segundos. Elegí un tamaño más grande.');
+
+    let blob = await encode(info, videoBitrate, audioBitrate, () => cancelled);
+    // Si el codificador se pasó del límite, se reintenta con menos bitrate.
+    for (let i = 0; i < 2 && blob.size > target; i++) {
+      videoBitrate = Math.floor(videoBitrate * target / blob.size * 0.92);
+      say('Quedó apenas pasado, ajustando…');
+      blob = await encode(info, videoBitrate, audioBitrate, () => cancelled);
+    }
+
+    result = { blob, name: file.name.replace(/\.[^.]+$/, '') + '-chico.' + (info.mp4 ? 'mp4' : 'webm') };
+    if (url) URL.revokeObjectURL(url);
+    $('preview').src = url = URL.createObjectURL(blob);
+    $('summary').textContent = fmt(file.size) + ' → ' + fmt(blob.size) + ' (' + Math.round((1 - blob.size / file.size) * 100) + '% menos)';
+    $('done').hidden = false;
+    say(blob.size > target ? 'No se llegó al tamaño pedido. Probá quitando el audio.' : 'Listo. Mirá la vista previa antes de enviarlo.', blob.size > target);
+  } catch (e) {
+    say(cancelled ? 'Cancelado.' : (e.message || 'No se pudo comprimir el video.'), !cancelled);
+  }
+  running = null;
+  $('go').disabled = $('file').disabled = false;
+  $('work').hidden = true;
+});
+
+// Dentro de claude.ai la descarga pasa por la capacidad "downloads"; fuera, por un enlace normal.
+const downloads = window.claude?.use ? window.claude.use('downloads') : null;
+$('save').addEventListener('click', async () => {
+  if (!result) return;
+  try {
+    if (downloads) {
+      const d = await downloads;
+      if (!d) return say('Esta vista no permite descargar. Abrí la página en el navegador.', true);
+      await d.save({ filename: result.name, data: result.blob });
+    } else {
+      const a = document.createElement('a');
+      a.href = url; a.download = result.name; a.click();
+    }
+  } catch (e) {
+    if (e.code !== 'declined') say('No se pudo descargar: ' + (e.message || e.code), true);
+  }
+});
+</script>
+</body>
+</html>
