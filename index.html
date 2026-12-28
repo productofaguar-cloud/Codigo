@@ -121,12 +121,33 @@ const guardado = {
   pone(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 };
 let record = +guardado.lee('record') || 0;
+let nivel = 1, cartel = 0;
 let estado = 'inicio', t = 0, dist = 0, vel = 0, puntos = 0, espera = 0, bloqueo = 0;
 const perro = { x: 40, alto: 0, vy: 0, impulso: 0, aterriza: 0 };
 let polvo = [];
 let obstaculos = [];
 
+// ---------- Dificultad ----------
+const PUNTOS_POR_NIVEL = 150, NIVEL_MAX = 9;
+const velocidadDe = n => 4.8 + (n - 1) * .8;                 // de 4.8 a 11.2
+function proximoObstaculo() {
+  const azar = lista => lista[Math.random() * lista.length | 0];
+  const avance = (nivel - 1) / (NIVEL_MAX - 1);              // 0 al empezar, 1 en el nivel máximo
+  obstaculos.push({ tipo: azar(OBSTACULOS), x: W });
+  // Desde el nivel 3 aparecen de a dos; los más anchos recién desde el 5
+  const doble = nivel >= 3 && Math.random() < Math.min(.45, (nivel - 2) * .1);
+  if (doble) {
+    const primero = obstaculos[obstaculos.length - 1];
+    const opciones = nivel >= 5 ? OBSTACULOS : OBSTACULOS.slice(0, 2);
+    if (nivel < 5) primero.tipo = azar(opciones);
+    obstaculos.push({ tipo: azar(opciones), x: W + primero.tipo.w });
+  }
+  // Pausa en cuadros: cada vez más corta, pero siempre alcanza para aterrizar
+  espera = Math.round(78 - 24 * avance + Math.random() * (55 - 30 * avance)) + (doble ? 8 : 0);
+}
+
 function empezar() {
+  nivel = 1; cartel = 0;
   estado = 'jugando'; dist = 0; vel = 4.8; puntos = 0; espera = 60;
   obstaculos = []; polvo = []; perro.alto = 0; perro.vy = 0; perro.impulso = 0; perro.aterriza = 0;
 }
@@ -155,10 +176,12 @@ function paso() {
   if (bloqueo) bloqueo--;
   if (estado !== 'jugando') return;
   dist += vel;
-  vel = Math.min(10.4, vel + .0016);
+  vel = Math.min(velocidadDe(nivel), vel + .02);       // acelera suave hasta la velocidad del nivel
   const antes = puntos;
   puntos = Math.floor(dist / 24);
-  if (Math.floor(puntos / 100) > Math.floor(antes / 100)) pitido(880, 1320, .2);
+  const nuevo = Math.min(NIVEL_MAX, 1 + Math.floor(puntos / PUNTOS_POR_NIVEL));
+  if (nuevo > nivel) { nivel = nuevo; cartel = 100; pitido(880, 1320, .25); }
+  if (cartel) cartel--;
 
   const volaba = perro.alto > 0;
   perro.alto = Math.max(0, perro.alto + perro.vy);
@@ -169,11 +192,7 @@ function paso() {
   for (const p of polvo) { p.x += p.vx; p.y += p.vy; p.vida--; }
   polvo = polvo.filter(p => p.vida > 0);
 
-  if (--espera <= 0) {
-    const tipo = OBSTACULOS[Math.random() * OBSTACULOS.length | 0];
-    obstaculos.push({ tipo, x: W });
-    espera = Math.round(60 + Math.random() * 55); // siempre hay lugar para aterrizar
-  }
+  if (--espera <= 0) proximoObstaculo();
   for (const o of obstaculos) o.x -= vel;
   obstaculos = obstaculos.filter(o => o.x > -80);
 
@@ -241,6 +260,13 @@ function dibuja() {
   const pts = String(puntos).padStart(5, '0');
   texto(pts, W - 16 - (pts.length * 6 - 1) * 3, 14, 3, '#000', false, false);
   texto(rec, W - 124 - (rec.length * 6 - 1) * 2, 18, 2, '#55535c', false, false);
+
+  if (estado !== 'inicio') texto('nivel ' + nivel, 16, 18, 2, '#000', false, false);
+  if (estado === 'jugando' && cartel && cartel % 20 > 4) { // parpadea al subir de nivel
+    const t = 'nivel ' + nivel, an = (t.length * 6 - 1) * 3 + 36;
+    R((W - an) >> 1, 70, an, 39, '#000');
+    texto(t, W/2, 79, 3, '#fff', true, false);
+  }
 
   if (estado === 'inicio') {
     panel(132, 76, 376, 150);
