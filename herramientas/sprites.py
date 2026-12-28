@@ -49,15 +49,61 @@ CUERPO = capas_base()
 def ojos(cabeza, tipo):
     if not tipo:
         return cabeza
+    if tipo.startswith('triste'):
+        return cara_triste(cabeza, int(tipo[-1]))
     c = cabeza.copy()
     d = ImageDraw.Draw(c)
     for cx, cy, r in ((69, 40, 5), (96, 37, 3)):
         d.ellipse([cx - r - 1, cy - r, cx + r, cy + r], fill=PARPADO)
-        if tipo == 'cerrado':
-            d.line([(cx - r, cy), (cx - r // 2, cy + 2), (cx + r // 2, cy + 2), (cx + r - 1, cy)], fill=TINTA, width=2)
-        else:  # golpe: ojos en X
-            for dy in (1, -1):
-                d.line([(cx - r, cy - r * dy + 1), (cx + r - 1, cy + r * dy)], fill=(240, 236, 218, 255), width=2)
+        d.line([(cx - r, cy), (cx - r // 2, cy + 2), (cx + r // 2, cy + 2), (cx + r - 1, cy)], fill=TINTA, width=2)
+    return c
+
+def orejas_caidas(cabeza):
+    """Abre las orejas hacia los costados, como un perro apenado."""
+    resto = cabeza.copy()
+    out = Image.new('RGBA', (AN + 16, AL))   # margen para la oreja que se abre
+    capas = []
+    for pol, giro, eje in (([(39, 0), (64, 0), (64, 19), (55, 25), (39, 27)], 22, (55, 24)),
+                           ([(83, 0), (101, 0), (101, 26), (90, 22), (83, 19)], -20, (90, 21))):
+        m = mascara(pol)
+        oreja = Image.new('RGBA', out.size)
+        oreja.paste(cabeza.crop((0, 0) + BASE.size), (0, 0), m)
+        capas.append(oreja.rotate(giro, Image.NEAREST, center=eje))
+        resto.paste((0, 0, 0, 0), (0, 0) + BASE.size, m)
+    for capa in capas:
+        out.alpha_composite(capa)
+    out.alpha_composite(resto)
+    return out
+
+def cara_triste(cabeza, momento):
+    """Cejas levantadas, ojos aguados, boca hacia abajo y una lágrima que cae."""
+    c = cabeza.copy()
+    d = ImageDraw.Draw(c)
+    agua, agua_luz = (112, 178, 232, 255), (214, 240, 255, 255)
+    ceja = (150, 144, 156, 255)
+    crema, sombra = (238, 233, 213, 255), (204, 174, 151, 255)
+    # párpados caídos hacia afuera
+    d.polygon([(62, 32), (78, 32), (76, 34), (70, 36), (63, 41), (62, 41)], fill=PARPADO)
+    d.line([(63, 41), (69, 37), (76, 34)], fill=TINTA, width=2)
+    d.polygon([(92, 32), (101, 32), (101, 40), (97, 37), (92, 34)], fill=PARPADO)
+    d.line([(92, 34), (96, 36), (99, 39)], fill=TINTA, width=2)
+    # cejas: el extremo de adentro sube
+    d.line([(61, 34), (66, 30), (73, 27), (76, 27)], fill=ceja, width=2)
+    d.line([(92, 27), (96, 29), (99, 33)], fill=ceja, width=2)
+    # brillo y agua en los ojos
+    d.rectangle([66, 39, 68, 41], fill=(255, 255, 255, 255))
+    d.line([(65, 44), (68, 45), (72, 44), (74, 42)], fill=agua, width=2)
+    d.point([(66, 44), (67, 44)], fill=agua_luz)
+    d.line([(94, 42), (98, 41)], fill=agua, width=2)
+    # boca: se borra la sonrisa y se dibuja hacia abajo
+    d.polygon([(62, 55), (68, 55), (69, 60), (68, 62), (63, 61)], fill=crema)
+    d.line([(70, 63), (67, 62), (64, 63), (62, 66)], fill=TINTA, width=2)
+    d.line([(64, 60), (68, 60)], fill=sombra)
+    # lágrima: nace bajo el ojo y rueda por el cachete
+    y = [46, 49, 53, 58][momento]
+    d.line([(70, 45), (70, y)], fill=agua, width=2)
+    d.polygon([(71, y - 1), (74, y + 4), (73, y + 7), (69, y + 7), (68, y + 4)], fill=agua, outline=TINTA)
+    d.rectangle([70, y + 3, 71, y + 4], fill=agua_luz)
     return c
 
 def deforma_pata(capa, cadera, pie, dx, sube, baja):
@@ -95,7 +141,10 @@ def cuadro(patas, cuerpo_y=0, cabeza_y=0, cola_y=0, inclina=0.0, ojo=None):
     f.alpha_composite(recorte(M_COLA), (OX, OY + cuerpo_y + cola_y))
     f.alpha_composite(CUERPO, (OX, OY + cuerpo_y))
     pata('tc'); pata('dc')
-    f.alpha_composite(ojos(recorte(M_CABEZA), ojo), (OX, OY + cuerpo_y + cabeza_y))
+    cabeza = ojos(recorte(M_CABEZA), ojo)
+    if ojo and ojo.startswith('triste'):
+        cabeza = orejas_caidas(cabeza)
+    f.alpha_composite(cabeza, (OX, OY + cuerpo_y + cabeza_y))
     f = limpia(f)
     if inclina:  # inclinación por columnas: mantiene los píxeles nítidos
         g = Image.new('RGBA', (CW, CH))
@@ -122,7 +171,8 @@ ANIM = {
     'cima': [cuadro({'tc': (-9, 8), 'tl': (-7, 8), 'dc': (9, 12), 'dl': (7, 11)}, cola_y=-1)],
     'cae': [cuadro({'tc': (-10, 5), 'tl': (-8, 5), 'dc': (11, 1), 'dl': (9, 1)}, cabeza_y=-2, cola_y=-3, inclina=-.11)],
     'aterriza': [cuadro({'tc': (-7, 0), 'tl': (-5, 0), 'dc': (7, 0), 'dl': (6, 0)}, cuerpo_y=8, cabeza_y=2, cola_y=-2, ojo='cerrado')],
-    'golpe': [cuadro({'tc': (-6, 0), 'dc': (8, 3), 'tl': (-3, 2), 'dl': (6, 0)}, cuerpo_y=2, ojo='x')],
+    'triste': [cuadro({'tc': (-3, 0), 'dc': (3, 0)}, cuerpo_y=3, cabeza_y=3 + (k > 1), cola_y=3, ojo=f'triste{k}')
+               for k in range(4)],
 }
 
 def main():
