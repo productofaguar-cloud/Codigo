@@ -128,27 +128,27 @@ let polvo = [];
 let obstaculos = [];
 
 // ---------- Dificultad ----------
-const PUNTOS_POR_NIVEL = 150, NIVEL_MAX = 9;
-const velocidadDe = n => 4.8 + (n - 1) * .8;                 // de 4.8 a 11.2
+const PUNTOS_POR_NIVEL = 250, NIVEL_MAX = 9;
+const velocidadDe = n => 5.8 + (n - 1) * .9;                 // de 5.8 a 13
 function proximoObstaculo() {
   const azar = lista => lista[Math.random() * lista.length | 0];
   const avance = (nivel - 1) / (NIVEL_MAX - 1);              // 0 al empezar, 1 en el nivel máximo
   obstaculos.push({ tipo: azar(OBSTACULOS), x: W });
-  // Desde el nivel 3 aparecen de a dos; los más anchos recién desde el 5
-  const doble = nivel >= 3 && Math.random() < Math.min(.45, (nivel - 2) * .1);
+  // Desde el nivel 2 aparecen de a dos; los más anchos recién desde el 4
+  const doble = nivel >= 2 && Math.random() < Math.min(.65, .15 + (nivel - 2) * .1);
   if (doble) {
     const primero = obstaculos[obstaculos.length - 1];
-    const opciones = nivel >= 5 ? OBSTACULOS : OBSTACULOS.slice(0, 2);
-    if (nivel < 5) primero.tipo = azar(opciones);
+    const opciones = nivel >= 4 ? OBSTACULOS : OBSTACULOS.slice(0, 2);
+    if (nivel < 4) primero.tipo = azar(opciones);
     obstaculos.push({ tipo: azar(opciones), x: W + primero.tipo.w });
   }
   // Pausa en cuadros: cada vez más corta, pero siempre alcanza para aterrizar
-  espera = Math.round(78 - 24 * avance + Math.random() * (55 - 30 * avance)) + (doble ? 8 : 0);
+  espera = Math.round(66 - 16 * avance + Math.random() * (36 - 24 * avance)) + (doble ? 6 : 0);
 }
 
 function empezar() {
   nivel = 1; cartel = 0;
-  estado = 'jugando'; dist = 0; vel = 4.8; puntos = 0; espera = 60;
+  estado = 'jugando'; dist = 0; vel = velocidadDe(1); puntos = 0; espera = 60;
   obstaculos = []; polvo = []; perro.alto = 0; perro.vy = 0; perro.impulso = 0; perro.aterriza = 0;
 }
 function saltar() {
