@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bulldog Run</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111018; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas {
+    width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+    image-rendering: pixelated; touch-action: none; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+<canvas id="juego" width="320" height="180"></canvas>
+<script>
+'use strict';
+const cv = document.getElementById('juego');
+const g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+const W = 320, H = 180, SUELO = 152;
+
+// ---------- El perro ----------
+// Silueta del logo en píxeles, mirando a la derecha. Filas 0-22: cuerpo. 23-37: patas.
+const SILUETA = [
+  "........................................#...",
+  ".......................................##...",
+  "...................................#..###...",
+  "..................................#######...",
+  "..................................########..",
+  "..................................#########.",
+  "................................###########.",
+  "...............................############.",
+  "..............................#############.",
+  ".............................###############",
+  "..........................##################",
+  ".........####.........######################",
+  "........###################################.",
+  ".......###################################..",
+  ".......##################################...",
+  "......#################################.....",
+  ".....################################.......",
+  ".....################################.......",
+  ".....################################.......",
+  ".....################################.......",
+  ".....###############################........",
+  ".....###############################........",
+  ".....##############################.........",
+  ".....#######.....#################..........",
+  ".....#######.......###############..........",
+  "....#######...........############..........",
+  "...######...................######..........",
+  "..#####.....................#####...........",
+  ".#####......................#####...........",
+  ".####.......................#####...........",
+  ".####.......................#####...........",
+  ".###........................#####...........",
+  ".###.........................####...........",
+  "######.......................#####..........",
+  "######.......................#####..........",
+  "######.......................######.........",
+  "####..........................#####.........",
+  "...............................####........."
+];
+// Cabeza dibujada a mano: B pelo, S sombra, P/p oreja, W hocico, N nariz, E ojo, H brillo, O pliegue, T lengua
+const CABEZA = [
+  "...BB...........",
+  "..BBBB....BB....",
+  "..BPPBB..BBBB...",
+  "..BPPPB..BPPB...",
+  "..BPPPB.BPPPB...",
+  "..BPPPBBBPPBB...",
+  "..BBpPBBBBpBB...",
+  "..BBBBBBBBBBB...",
+  ".BBBBBBBBBBBBB..",
+  ".BBBBBBHHEBBBBB.",
+  "BBBBBBBHEEBWWNNN",
+  "BBBBBBBEEEWWWNNN",
+  "BBBBBBBSSWWWWWNW",
+  "BBBBBBBBWWWWWOWW",
+  "BBBBBBBBWWWWOWWW",
+  "BBBBBBBBBWOOWWW.",
+  "BBBBBBBBBBWTTW..",
+  ".BBBBBBBBBSSS..."
+];
+const CADERA = 23;
+
+const PELAJES = {
+  negro:  { base: '#2b2833', sombra: '#1a1821', luz: '#4a4557', borde: '#0b0a0f', pecho: '#f2efe8', hocico: '#e9e4dc', pliegue: '#8d8590', ceja: '#6a6478' },
+  blanco: { base: '#f4f1ea', sombra: '#c6c0b8', luz: '#ffffff', borde: '#3a3440', pecho: '#ffffff', hocico: '#ddd2ca', pliegue: '#8a7d80', ceja: '#b3aaa4' }
+};
+
+// Desplazamiento en la punta de cada pata: [atrás, adelante, levantar atrás, levantar adelante]
+const PASOS = {
+  quieto: [ 0,  0, 0, 0],
+  c1:     [-4,  4, 0, 0],
+  c2:     [-1,  1, 0, 3],
+  c3:     [ 4, -4, 0, 0],
+  c4:     [ 1, -1, 3, 0],
+  salto:  [-5,  5, 3, 3]
+};
+
+function crearSprite(pelaje, paso) {
+  const p = PELAJES[pelaje];
+  const [dAtras, dAdel, lAtras, lAdel] = PASOS[paso];
+  const AN = 56, AL = 42, OX = 6, OY = 2;
+  const c = document.createElement('canvas');
+  c.width = AN; c.height = AL;
+  const x = c.getContext('2d');
+  const masa = new Map(); // "x,y" -> color
+  const pon = (px, py, col) => masa.set(px + ',' + py, col);
+  const hay = (px, py) => masa.has(px + ',' + py);
+
+  function patas(lejanas) {
+    for (let y = CADERA; y < SILUETA.length; y++) {
+      const t = (y - CADERA + 1) / (SILUETA.length - CADERA);
+      for (let sx = 0; sx < 44; sx++) {
+        if (SILUETA[y][sx] !== '#') continue;
+        const atras = sx < 20;
+        let d = atras ? dAtras : dAdel;
+        let l = atras ? lAtras : lAdel;
+        if (lejanas) { d = -d + (atras ? 5 : -5); l = atras ? lAdel : lAtras; }
+        const ny = y - Math.round(l * t);
+        pon(sx + Math.round(d * t) + OX, ny + OY, lejanas ? p.sombra : p.base);
+      }
+    }
+  }
+  patas(true);
+  patas(false);
+  for (let y = 0; y < CADERA; y++)
+    for (let sx = 0; sx < 44; sx++)
+      if (SILUETA[y][sx] === '#' && !(sx >= 28 && y < 10) && !(sx >= 40 && y < 18)) pon(sx + OX, y + OY, p.base);
+
+  const pinta = (px, py, col) => { if (hay(px + OX, py + OY)) pon(px + OX, py + OY, col); };
+  const rect = (px, py, w, h, col) => {
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) pinta(px + i, py + j, col);
+  };
+
+  // Volumen: lomo iluminado, panza y muslo en sombra
+  for (let sx = 6; sx < 32; sx++) {
+    for (let y = 8; y < 20; y++) if (SILUETA[y][sx] === '#') { rect(sx, y + 1, 1, 2, p.luz); break; }
+    rect(sx, 21, 1, 2, p.sombra);
+  }
+  rect(9, 17, 1, 4, p.sombra); rect(10, 21, 3, 1, p.sombra);
+  // Pecho
+  rect(31, 19, 6, 1, p.pecho); rect(29, 20, 7, 2, p.pecho); rect(29, 22, 5, 2, p.pecho);
+  // Cabeza
+  const tinta = { B: p.base, S: p.sombra, P: '#e8919c', p: '#c96f80', W: p.hocico,
+                  N: '#151218', E: '#160d12', H: '#ffffff', O: p.pliegue, T: '#e8647a' };
+  CABEZA.forEach((fila, j) => [...fila].forEach((ch, i) => {
+    if (ch !== '.') pon(30 + i + OX, j - 1 + OY, tinta[ch]);
+  }));
+  rect(36, 8, 3, 1, p.ceja); rect(35, 9, 1, 3, p.ceja);
+  // Collar rojo y chapita dorada
+  for (let i = 0; i < 6; i++) rect(30 + i, 16 + i, 2, 2, i % 3 === 1 ? '#ff6b5e' : '#d9302f');
+  rect(35, 22, 3, 3, '#ffcc33'); rect(36, 22, 1, 1, '#fff2b0');
+
+  // Contorno de 1 píxel
+  x.fillStyle = p.borde;
+  for (const k of masa.keys()) {
+    const [px, py] = k.split(',').map(Number);
+    for (const [i, j] of [[1,0],[-1,0],[0,1],[0,-1]])
+      if (!hay(px + i, py + j)) x.fillRect(px + i, py + j, 1, 1);
+  }
+  for (const [k, col] of masa) {
+    const [px, py] = k.split(',').map(Number);
+    x.fillStyle = col; x.fillRect(px, py, 1, 1);
+  }
+  return c;
+}
+
+const SPRITES = {};
+for (const pel in PELAJES) {
+  SPRITES[pel] = {};
+  for (const paso in PASOS) SPRITES[pel][paso] = crearSprite(pel, paso);
+}
+
+// ---------- Letras 3x5 ----------
+const LETRAS = {
+  A:'010101111101101', B:'110101110101110', C:'011100100100011', D:'110101101101110',
+  E:'111100110100111', F:'111100110100100', G:'011100101101011', H:'101101111101101',
+  I:'111010010010111', J:'001001001101010', K:'101101110101101', L:'100100100100111',
+  M:'101111111101101', N:'110101101101101', O:'010101101101010', P:'110101110100100',
+  Q:'010101101111011', R:'110101110101101', S:'011100010001110', T:'111010010010010',
+  U:'101101101101111', V:'101101101101010', W:'101101111111101', X:'101101010101101',
+  Y:'101101010010010', Z:'111001010100111',
+  0:'111101101101111', 1:'010110010010111', 2:'110001010100111', 3:'110001010001110',
+  4:'101101111001001', 5:'111100110001110', 6:'011100111101111', 7:'111001010010010',
+  8:'111101111101111', 9:'111101111001110', ':':'000010000010000', '-':'000000111000000'
+};
+function texto(t, x, y, esc = 1, col = '#fff', centrado = false) {
+  t = t.toUpperCase();
+  if (centrado) x -= Math.floor((t.length * 4 - 1) * esc / 2);
+  for (const [dx, c] of [[1, '#241a33'], [0, col]]) {
+    g.fillStyle = c;
+    for (let n = 0; n < t.length; n++) {
+      const l = LETRAS[t[n]];
+      if (!l) continue;
+      for (let i = 0; i < 15; i++)
+        if (l[i] === '1') g.fillRect(x + (n * 4 + i % 3) * esc + dx, y + Math.floor(i / 3) * esc + dx, esc, esc);
+    }
+  }
+}
+
+// ---------- Obstáculos ----------
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+const OBSTACULOS = [
+  { w: 14, h: 22, dibuja(x, y) { // hidrante
+    R(x+5,y,4,3,'#5a0f16'); R(x+2,y+3,10,4,'#e0343c'); R(x+3,y+7,8,12,'#c4222d');
+    R(x,y+9,14,5,'#e0343c'); R(x+5,y+10,4,3,'#ffd34d'); R(x+4,y+8,2,10,'#ff7a70'); R(x+1,y+19,12,3,'#5a0f16');
+  } },
+  { w: 14, h: 18, dibuja(x, y) { // cono
+    for (let i = 0; i < 15; i++) { const a = 2 + Math.floor(i * .6); R(x+7-Math.ceil(a/2), y+i, a, 1, i > 5 && i < 10 ? '#fff4e0' : '#ff7a1a'); }
+    R(x,y+15,14,3,'#8a3a0c');
+  } },
+  { w: 22, h: 16, dibuja(x, y) { // caja
+    R(x,y,22,16,'#5c3818'); R(x+1,y+1,20,14,'#c48a4a'); R(x+1,y+1,20,3,'#e0ac6a');
+    R(x+9,y+1,4,14,'#e8d29a'); R(x+3,y+11,5,1,'#5c3818'); R(x+15,y+8,4,1,'#5c3818');
+  } },
+  { w: 12, h: 26, dibuja(x, y) { // poste
+    R(x+2,y,8,26,'#3b3f52'); R(x+3,y+1,6,24,'#737a94'); R(x+3,y+1,2,24,'#aab2cc');
+    R(x,y+4,12,3,'#ffd34d'); R(x,y+24,12,2,'#2a2d3b');
+  } }
+];
+
+// ---------- Sonido ----------
+let audio, mudo = false;
+function pitido(f1, f2, dur) {
+  if (mudo) return;
+  try {
+    audio = audio || new AudioContext();
+    audio.resume();
+    const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+    o.type = 'square';
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    v.gain.setValueAtTime(.05, t);
+    v.gain.exponentialRampToValueAtTime(.001, t + dur);
+    o.connect(v).connect(audio.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+
+// ---------- Estado ----------
+const guardado = {
+  lee(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  pone(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+let pelaje = PELAJES[guardado.lee('pelaje')] ? guardado.lee('pelaje') : 'negro';
+let record = +guardado.lee('record') || 0;
+let estado = 'inicio', t = 0, dist = 0, vel = 0, puntos = 0, espera = 0, bloqueo = 0;
+const perro = { x: 28, alto: 0, vy: 0 };
+let obstaculos = [];
+
+function empezar() {
+  estado = 'jugando'; dist = 0; vel = 2.4; puntos = 0; espera = 60;
+  obstaculos = []; perro.alto = 0; perro.vy = 0;
+}
+function saltar() {
+  if (estado !== 'jugando') { if (!bloqueo) empezar(); else return; }
+  if (perro.alto === 0) { perro.vy = 5.6; pitido(300, 620, .12); }
+}
+function soltar() { if (perro.vy > 2.5) perro.vy = 2.5; } // toque corto = salto bajo
+function cambiarPelaje() {
+  pelaje = pelaje === 'negro' ? 'blanco' : 'negro';
+  guardado.pone('pelaje', pelaje);
+}
+
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) saltar(); }
+  else if (e.code === 'KeyC') cambiarPelaje();
+  else if (e.code === 'KeyM') mudo = !mudo;
+});
+addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') soltar(); });
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * H / r.height;
+  if (estado !== 'jugando' && x > 100 && x < 220 && y > 158) cambiarPelaje();
+  else saltar();
+});
+addEventListener('pointerup', soltar);
+addEventListener('pointercancel', soltar);
+
+// ---------- Lógica (60 pasos por segundo) ----------
+function paso() {
+  t++;
+  if (bloqueo) bloqueo--;
+  if (estado !== 'jugando') return;
+  dist += vel;
+  vel = Math.min(5.2, vel + .0008);
+  const antes = puntos;
+  puntos = Math.floor(dist / 12);
+  if (Math.floor(puntos / 100) > Math.floor(antes / 100)) pitido(880, 1320, .2);
+
+  perro.alto = Math.max(0, perro.alto + perro.vy);
+  perro.vy = perro.alto > 0 ? perro.vy - .28 : 0;
+
+  if (--espera <= 0) {
+    const tipo = OBSTACULOS[Math.random() * OBSTACULOS.length | 0];
+    obstaculos.push({ tipo, x: W });
+    espera = Math.round(52 + Math.random() * 60); // siempre hay lugar para aterrizar
+  }
+  for (const o of obstaculos) o.x -= vel;
+  obstaculos = obstaculos.filter(o => o.x > -30);
+
+  // Choque: cajas algo más chicas que el dibujo, para que sea justo
+  const base = SUELO - perro.alto;
+  const cajas = [[perro.x + 10, base - 24, 30, 16], [perro.x + 37, base - 33, 13, 18], [perro.x + 13, base - 10, 25, 8]];
+  for (const o of obstaculos) {
+    const ox = o.x + 2, oy = SUELO - o.tipo.h + 2, ow = o.tipo.w - 4, oh = o.tipo.h - 2;
+    if (cajas.some(([x, y, w, h]) => x < ox + ow && x + w > ox && y < oy + oh && y + h > oy)) {
+      estado = 'fin'; bloqueo = 30; pitido(220, 60, .4);
+      if (puntos > record) { record = puntos; guardado.pone('record', record); }
+    }
+  }
+}
+
+// ---------- Dibujo ----------
+function franjas(colores, y, alto) { colores.forEach((c, i) => R(0, y + i * alto, W, alto, c)); }
+function dibuja() {
+  franjas(['#4a7fd6','#5b93e0','#6fa8e8','#86bdee','#a2d1f2','#c3e3f4','#e4f1ee','#fbe8c8'], 0, 19);
+  const d = dist;
+  for (let i = 0; i < 4; i++) { // nubes
+    const x = Math.round(((i * 97 - d * .1) % 388 + 388) % 388) - 40, y = 22 + (i * 23) % 40;
+    R(x+6,y,16,5,'#fff'); R(x,y+5,34,6,'#fff'); R(x+2,y+11,28,2,'#cfe2f5');
+  }
+  for (let i = 0; i < 11; i++) { // edificios lejanos
+    const x = Math.round(((i * 37 - d * .25) % 407 + 407) % 407) - 40, h = 34 + (i * 29) % 42;
+    R(x, SUELO-h, 30, h, '#8f9fcb'); R(x, SUELO-h, 30, 2, '#b3c0e2');
+    for (let y = SUELO-h+6; y < SUELO-10; y += 8) for (let j = 4; j < 26; j += 8) R(x+j, y, 3, 4, '#c9d6f2');
+  }
+  for (let i = 0; i < 7; i++) { // arbustos
+    const x = Math.round(((i * 61 - d * .55) % 427 + 427) % 427) - 50;
+    R(x+4,SUELO-14,18,4,'#4f9a57'); R(x,SUELO-10,30,10,'#3f8450'); R(x+6,SUELO-12,8,3,'#78c06a');
+  }
+  R(0, SUELO, W, 2, '#3b3346'); R(0, SUELO+2, W, 6, '#c9c2b8'); R(0, SUELO+8, W, H-SUELO-8, '#8c8494');
+  for (let i = 0; i < 12; i++) {
+    const x = Math.round(((i * 30 - d) % 360 + 360) % 360) - 20;
+    R(x, SUELO+2, 1, 6, '#9a92a0'); R(x+9, SUELO+14 + (i*7)%10, 4, 2, '#a9a1b0');
+  }
+
+  for (const o of obstaculos) o.tipo.dibuja(Math.round(o.x), SUELO - o.tipo.h);
+
+  const enAire = perro.alto > 0;
+  const cuadro = estado === 'inicio' ? 'quieto' : enAire ? 'salto' : 'c' + (1 + Math.floor(dist / 14) % 4);
+  const sombra = Math.max(10, 36 - perro.alto / 2 | 0);
+  R(perro.x + 28 - sombra / 2, SUELO, sombra, 2, '#241a33');
+  const rebote = !enAire && (cuadro === 'c2' || cuadro === 'c4') ? 1 : 0;
+  g.drawImage(SPRITES[pelaje][cuadro], perro.x, Math.round(SUELO - 40 - perro.alto) - rebote);
+
+  texto('record ' + String(record).padStart(5, '0'), 200, 6, 1);
+  texto(String(puntos).padStart(5, '0'), 280, 6, 2, '#ffd34d');
+
+  if (estado === 'inicio') {
+    texto('bulldog run', W/2, 30, 4, '#ffd34d', true);
+    texto('espacio o toque para jugar', W/2, 62, 1, '#fff', true);
+  } else if (estado === 'fin') {
+    texto('fin del juego', W/2, 44, 3, '#ff6b5e', true);
+    texto('puntos ' + puntos, W/2, 68, 2, '#fff', true);
+    texto('espacio o toque para reintentar', W/2, 86, 1, '#fff', true);
+  }
+  if (estado !== 'jugando') {
+    R(100, 161, 120, 15, '#241a33'); R(101, 162, 118, 13, '#4a3f63');
+    texto('c - perro ' + pelaje, W/2, 166, 1, '#fff', true);
+  }
+}
+
+let previo = performance.now(), resto = 0;
+function ciclo(ahora) {
+  resto += Math.min(100, ahora - previo); previo = ahora;
+  while (resto >= 1000 / 60) { paso(); resto -= 1000 / 60; }
+  dibuja();
+  requestAnimationFrame(ciclo);
+}
+requestAnimationFrame(ciclo);
+</script>
+</body>
+</html>
