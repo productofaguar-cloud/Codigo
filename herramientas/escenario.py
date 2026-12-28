@@ -6,8 +6,20 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 TINTA = (6, 3, 32)          # mismo contorno que el perro
-LEJOS = (62, 66, 108)       # contorno suave para el fondo, así el perro resalta
+LEJOS = (54, 52, 64)       # contorno suave para el fondo, así el perro resalta
 CREMA, CREMA_S = (238, 234, 214), (206, 176, 150)
+
+# ---------- Marca ----------
+_LOGO = Image.open(RAIZ / 'herramientas/logo.webp').convert('RGBA').crop((48, 42, 592, 144)).split()[3]
+BLANCO = (255, 255, 255)
+
+def logo(ancho, color=BLANCO, solo_perro=False):
+    """Logo de la web (o solo el bulldog) con bordes duros, sin suavizado."""
+    a = _LOGO.crop((0, 0, 119, _LOGO.height)) if solo_perro else _LOGO
+    a = a.resize((ancho, round(a.height * ancho / a.width)), Image.LANCZOS).point(lambda v: 255 if v > 105 else 0)
+    im = Image.new('RGBA', a.size)
+    im.paste(color + (255,), (0, 0), a)
+    return im
 
 def lienzo(w, h):
     im = Image.new('RGBA', (w, h))
@@ -30,55 +42,50 @@ def pieza(d, caja, base, sombra, luz, tinta=TINTA, r=0):
         d.rectangle([x0 + 3 + r // 3, y0 + 2 + r // 2, x0 + 3 + r // 3 + max(1, w // 12), y1 - 4 - r // 2], fill=luz)
 
 # ---------- Obstáculos (el perro mide 116 px de alto) ----------
-def hidrante():
+def bolsa():
     im, d = lienzo(48, 70)
-    rojo, osc, luz = (206, 58, 62), (142, 34, 52), (240, 122, 104)
-    pieza(d, (19, 0, 28, 8), osc, (100, 24, 44), rojo, r=2)
-    pieza(d, (11, 6, 36, 22), rojo, osc, luz, r=8)
-    pieza(d, (8, 20, 39, 27), rojo, osc, luz, r=2)
-    pieza(d, (12, 26, 35, 61), rojo, osc, luz)
-    for x in (2, 34):
-        pieza(d, (x, 32, x + 11, 49), rojo, osc, luz, r=3)
-    d.ellipse([16, 33, 31, 48], fill=TINTA); d.ellipse([18, 35, 29, 46], fill=(240, 190, 76))
-    d.rectangle([22, 39, 25, 42], fill=(150, 100, 40)); d.rectangle([20, 37, 22, 38], fill=CREMA)
-    pieza(d, (6, 59, 41, 69), osc, (100, 24, 44), rojo, r=2)
+    d.arc([12, 2, 35, 34], 180, 360, fill=TINTA, width=6)
+    d.arc([14, 4, 33, 32], 180, 360, fill=(120, 118, 128), width=2)
+    pieza(d, (2, 18, 45, 69), (34, 32, 40), (18, 16, 24), (72, 70, 82))
+    d.rectangle([4, 20, 43, 23], fill=(72, 70, 82))
+    im.alpha_composite(logo(30, solo_perro=True), (9, 31))
+    d.rectangle([12, 61, 35, 62], fill=BLANCO)
     return im
 
-def cono():
-    im, d = lienzo(48, 62)
-    def tramo(y0, y1, c, s):
-        an = lambda y: 4 + (y - 2) * 14 / 50
-        for y in range(y0, y1):
-            a = int(an(y))
-            d.line([(24 - a, y), (23 + a, y)], fill=c)
-            d.line([(23 + a - a // 2, y), (23 + a, y)], fill=s)
-    naranja, osc = (232, 112, 48), (170, 68, 44)
-    tramo(2, 53, naranja, osc); tramo(16, 26, CREMA, CREMA_S); tramo(36, 45, CREMA, CREMA_S)
-    for y in range(6, 50): d.point((24 - int((4 + (y - 2) * 14 / 50) * .55), y), fill=(255, 176, 110))
-    contorno(im)
-    pieza(d, (0, 51, 47, 61), naranja, osc, (255, 176, 110), r=3)
+def jeans():
+    """Pila de jeans doblados."""
+    im, d = lienzo(60, 58)
+    for i, (base, sombra, luz) in enumerate([((52, 66, 100), (34, 44, 72), (86, 104, 142)),
+                                             ((82, 108, 150), (56, 76, 114), (126, 154, 192)),
+                                             ((40, 46, 70), (24, 28, 48), (70, 80, 112)),
+                                             ((110, 140, 178), (80, 106, 146), (160, 188, 216))]):
+        y, dx = 43 - i * 14, (0, 3, 1, 4)[i]
+        pieza(d, (dx, y, dx + 54, y + 14), base, sombra, luz, r=5)
+        for x in range(dx + 8, dx + 46, 5):
+            d.line([(x, y + 10), (x + 2, y + 10)], fill=(222, 170, 96))   # costura
+    d.rectangle([34, 6, 44, 10], fill=(176, 120, 80))                     # etiqueta de cuero
     return im
 
 def caja():
     im, d = lienzo(68, 52)
-    carton, osc, luz = (190, 140, 98), (142, 98, 80), (220, 176, 128)
-    pieza(d, (0, 10, 67, 51), carton, osc, luz, r=2)
-    pieza(d, (0, 0, 67, 13), luz, carton, CREMA_S, r=2)
-    d.rectangle([28, 2, 39, 30], fill=CREMA_S); d.rectangle([28, 2, 30, 30], fill=CREMA)
-    d.line([(2, 12), (65, 12)], fill=TINTA, width=2)
-    for x in (8, 17):  # flechas de "este lado arriba"
-        d.polygon([(x, 38), (x + 3, 33), (x + 6, 38)], fill=TINTA); d.rectangle([x + 2, 38, x + 4, 44], fill=TINTA)
-    d.rectangle([44, 40, 58, 41], fill=osc); d.rectangle([44, 44, 54, 45], fill=osc)
+    negro, osc, luz = (34, 32, 40), (18, 16, 24), (76, 74, 86)
+    pieza(d, (2, 12, 65, 51), negro, osc, luz, r=2)
+    pieza(d, (0, 0, 67, 15), negro, osc, luz, r=2)
+    im.alpha_composite(logo(50), (9, 27))
+    d.rectangle([28, 6, 39, 8], fill=BLANCO)
     return im
 
-def tacho():
-    im, d = lienzo(46, 74)
-    gris, osc, luz = (116, 122, 142), (74, 74, 100), (178, 184, 196)
-    pieza(d, (16, 0, 29, 8), osc, TINTA, gris, r=3)
-    pieza(d, (1, 6, 44, 18), gris, osc, luz, r=5)
-    pieza(d, (5, 17, 40, 73), gris, osc, luz, r=4)
-    for x in (16, 24, 31):
-        d.rectangle([x, 24, x + 2, 65], fill=osc); d.rectangle([x + 3, 24, x + 3, 65], fill=luz)
+def cono():
+    im, d = lienzo(48, 62)
+    def franja(y0, y1, c, s):
+        for y in range(y0, y1):
+            a = int(4 + (y - 2) * 14 / 50)
+            d.line([(24 - a, y), (23 + a, y)], fill=c)
+            d.line([(23 + a - a // 2, y), (23 + a, y)], fill=s)
+    franja(2, 53, (44, 42, 52), (24, 22, 32))
+    franja(16, 26, (244, 243, 240), (188, 186, 190)); franja(36, 45, (244, 243, 240), (188, 186, 190))
+    contorno(im)
+    pieza(d, (0, 51, 47, 61), (44, 42, 52), (24, 22, 32), (86, 84, 96), r=3)
     return im
 
 # ---------- Fondo ----------
@@ -87,52 +94,55 @@ def nube(w, h, semilla):
     im, d = lienzo(w, h)
     for i in range(5):
         cx = 18 + i * (w - 36) / 4; rad = r.randint(11, 16) + (7 if i == 2 else 0)
-        d.ellipse([cx - rad, h - 8 - rad * 1.5, cx + rad, h - 6], fill=(240, 242, 236))
-    d.rounded_rectangle([4, h - 20, w - 5, h - 5], 7, fill=(240, 242, 236))
+        d.ellipse([cx - rad, h - 8 - rad * 1.5, cx + rad, h - 6], fill=BLANCO)
+    d.rounded_rectangle([4, h - 20, w - 5, h - 5], 7, fill=BLANCO)
     a = im.split()[3]
-    sombra = ImageChops.subtract(a, ImageChops.offset(a, 0, -5))
-    im.paste((188, 208, 232, 255), (0, 0), sombra)
-    return contorno(im, (116, 146, 190))
+    im.paste((212, 212, 216, 255), (0, 0), ImageChops.subtract(a, ImageChops.offset(a, 0, -5)))
+    return contorno(im, (150, 150, 158))
 
 def bruma(im, cuanto):
     """Aclara una capa lejana hacia el color del cielo, sin tocar la transparencia."""
-    cielo = Image.new('RGBA', im.size, (190, 212, 232, 255))
+    cielo = Image.new('RGBA', im.size, (232, 231, 229, 255))
     out = Image.blend(im, cielo, cuanto)
     out.putalpha(im.split()[3])
     return out
 
 def edificios():
-    """Locales a la escala del perro: las puertas son más altas que él."""
-    ancho, alto = 1280, 250
+    """Locales con marquesina negra, como el encabezado de la web."""
+    anchos = [240, 200, 250, 190, 220, 180]
+    ancho, alto = sum(anchos), 250
     im, d = lienzo(ancho, alto)
-    colores = [((186, 132, 130), (150, 102, 118)), ((158, 166, 190), (122, 126, 162)),
-               ((210, 188, 160), (176, 148, 140)), ((134, 160, 152), (100, 124, 134))]
-    altos = [248, 205, 232, 190, 244, 214]
-    vidrio, reflejo, marco = (92, 118, 164), (150, 184, 212), CREMA_S
+    colores = [((236, 234, 230), (208, 205, 202)), ((188, 186, 188), (162, 160, 166)),
+               ((216, 208, 198), (188, 180, 172)), ((160, 158, 164), (136, 134, 142))]
+    altos = [240, 205, 248, 196, 232, 214]
+    vidrio, osc_v, reflejo = (100, 104, 116), (78, 80, 94), (176, 180, 190)
+    negro, negro_s, negro_l = (26, 25, 31), (12, 11, 16), (66, 64, 74)
     x = 0
-    for i, w in enumerate([220, 200, 230, 190, 240, 200]):
+    for i, w in enumerate(anchos):
         base, osc = colores[i % 4]; top = alto - altos[i]
         pieza(d, (x, top, x + w - 1, alto + 4), base, osc, base, LEJOS)
-        pieza(d, (x, top, x + w - 1, top + 12), marco, osc, CREMA, LEJOS)
-        for y in range(top + 24, alto - 200, 50):                       # ventanas de arriba
+        pieza(d, (x, top, x + w - 1, top + 12), negro_l, negro, negro_l, LEJOS)
+        for y in range(top + 24, alto - 200, 50):
             for vx in range(x + 20, x + w - 50, 56):
-                pieza(d, (vx, y, vx + 34, y + 38), vidrio, (70, 92, 140), reflejo, LEJOS)
+                pieza(d, (vx, y, vx + 34, y + 38), vidrio, osc_v, reflejo, LEJOS)
                 d.line([(vx + 17, y + 2), (vx + 17, y + 36)], fill=LEJOS, width=2)
-                pieza(d, (vx - 3, y + 36, vx + 37, y + 43), marco, osc, CREMA, LEJOS)
-        toldo = [(190, 72, 82), (62, 110, 128), (196, 140, 70)][i % 3]
-        pieza(d, (x + 14, alto - 132, x + 78, alto + 4), (112, 78, 86), (84, 58, 76), (146, 106, 104), LEJOS)  # puerta
-        pieza(d, (x + 24, alto - 122, x + 68, alto - 66), vidrio, (70, 92, 140), reflejo, LEJOS)
-        d.rectangle([x + 66, alto - 52, x + 70, alto - 46], fill=(240, 190, 76))
-        pieza(d, (x + 90, alto - 116, x + w - 15, alto - 30), vidrio, (70, 92, 140), reflejo, LEJOS)  # vidriera
-        for k in range(14):
-            d.line([(x + 108 + k, alto - 108 + k * 0), (x + 100 + k, alto - 82)], fill=reflejo) if k % 5 < 2 else None
-        for k in range(x + 8, x + w - 20, 20):                           # toldo a rayas
-            color = toldo if (k - x - 8) // 20 % 2 == 0 else CREMA
-            d.rectangle([k, alto - 156, k + 19, alto - 138], fill=color)
-            d.ellipse([k, alto - 146, k + 19, alto - 130], fill=color)
-        d.line([(x + 8, alto - 158), (x + 8 + ((w - 29) // 20 + 1) * 20, alto - 158)], fill=LEJOS, width=3)
+        pieza(d, (x + 8, alto - 160, x + w - 9, alto - 128), negro, negro_s, negro, LEJOS)   # marquesina
+        marca = logo(112) if i % 2 == 0 else logo(34, solo_perro=True)
+        im.alpha_composite(marca, (x + (w - marca.width) // 2, alto - 144 - marca.height // 2))
+        pieza(d, (x + 14, alto - 120, x + 74, alto + 4), negro, negro_s, negro_l, LEJOS)      # puerta
+        pieza(d, (x + 22, alto - 112, x + 66, alto - 52), vidrio, osc_v, reflejo, LEJOS)
+        d.rectangle([x + 62, alto - 44, x + 66, alto - 38], fill=BLANCO)
+        v0, v1 = x + 86, x + w - 15
+        pieza(d, (v0, alto - 118, v1, alto - 26), (222, 220, 216), (196, 194, 194), (240, 238, 234), LEJOS)
+        for k in range(v0 + 16, v1 - 30, 36):                                                # perchas con prendas
+            tono = [(34, 33, 42), (86, 104, 142), BLANCO][((k - v0) // 36 + i) % 3]
+            d.line([(k, alto - 104), (k + 12, alto - 110), (k + 24, alto - 104)], fill=LEJOS, width=2)
+            d.polygon([(k - 2, alto - 103), (k + 26, alto - 103), (k + 28, alto - 84), (k + 22, alto - 84),
+                       (k + 21, alto - 50), (k + 3, alto - 50), (k + 2, alto - 84), (k - 4, alto - 84)],
+                      fill=tono, outline=LEJOS)
+        d.line([(v0 + 6, alto - 108), (v1 - 6, alto - 108)], fill=LEJOS, width=2)
         x += w
-    return bruma(im, .22)
+    return bruma(im, .2)
 
 def vereda_objetos():
     """Árboles, farol y banco, entre los locales y la vereda."""
@@ -141,21 +151,21 @@ def vereda_objetos():
     def arbol(x, semilla):
         r = random.Random(semilla)
         capa, c = lienzo(150, 150)
-        for color, dx, dy, n in (((60, 104, 92), 0, 8, 16), ((86, 138, 96), -5, -2, 13), ((128, 172, 108), -12, -14, 7)):
+        for color, dx, dy, n in (((96, 104, 100), 0, 8, 16), ((124, 134, 126), -5, -2, 13), ((162, 170, 160), -12, -14, 7)):
             for _ in range(n):
                 cx, cy, rad = 75 + dx + r.randint(-36, 36), 66 + dy + r.randint(-28, 28), r.randint(14, 24)
                 c.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=color)
-        pieza(d, (x + 66, piso - 100, x + 84, piso), (130, 90, 84), (94, 62, 72), (170, 128, 104), LEJOS)
+        pieza(d, (x + 66, piso - 100, x + 84, piso), (98, 92, 94), (72, 68, 74), (134, 126, 124), LEJOS)
         contorno(capa, LEJOS)
         im.alpha_composite(capa, (x, piso - 200))
     def farol(x):
-        pieza(d, (x + 10, piso - 180, x + 18, piso), (84, 88, 120), (62, 66, 96), (140, 146, 170), LEJOS)
-        pieza(d, (x + 4, piso - 14, x + 24, piso), (84, 88, 120), (62, 66, 96), (140, 146, 170), LEJOS)
-        pieza(d, (x, piso - 204, x + 28, piso - 176), (250, 222, 140), (226, 178, 100), CREMA, LEJOS, r=8)
+        pieza(d, (x + 10, piso - 180, x + 18, piso), (56, 54, 64), (34, 32, 42), (110, 108, 120), LEJOS)
+        pieza(d, (x + 4, piso - 14, x + 24, piso), (56, 54, 64), (34, 32, 42), (110, 108, 120), LEJOS)
+        pieza(d, (x, piso - 204, x + 28, piso - 176), BLANCO, (206, 204, 206), BLANCO, LEJOS, r=8)
     def banco(x):
-        madera, osc, luz = (168, 112, 86), (126, 80, 78), (206, 154, 112)
+        madera, osc, luz = (70, 66, 74), (44, 42, 50), (114, 110, 118)
         for px in (x + 10, x + 112):
-            pieza(d, (px, piso - 62, px + 8, piso), (84, 88, 120), (62, 66, 96), (140, 146, 170), LEJOS)
+            pieza(d, (px, piso - 62, px + 8, piso), (56, 54, 64), (34, 32, 42), (110, 108, 120), LEJOS)
         for y in (piso - 74, piso - 58, piso - 34):
             pieza(d, (x, y, x + 130, y + 12), madera, osc, luz, LEJOS, r=3)
     arbol(20, 3); farol(300); banco(450); arbol(660, 8); farol(940)
@@ -163,20 +173,22 @@ def vereda_objetos():
 
 def vereda():
     im, d = lienzo(128, 62)
-    d.rectangle([0, 0, 127, 61], fill=(196, 188, 180))
-    d.rectangle([0, 0, 127, 2], fill=TINTA); d.rectangle([0, 3, 127, 5], fill=CREMA)
+    d.rectangle([0, 0, 127, 61], fill=(202, 200, 198))
+    d.rectangle([0, 0, 127, 2], fill=TINTA); d.rectangle([0, 3, 127, 5], fill=(244, 243, 240))
+    junta = (146, 144, 150)
     for x, y0, y1 in ((0, 6, 27), (64, 6, 27), (32, 28, 30)):
-        d.rectangle([x, y0, x + 1, y1], fill=(140, 128, 140))
-    d.rectangle([0, 27, 127, 28], fill=(140, 128, 140))
-    d.rectangle([0, 29, 127, 30], fill=CREMA_S); d.rectangle([0, 31, 127, 32], fill=TINTA)
-    d.rectangle([0, 33, 127, 61], fill=(96, 90, 112))
+        d.rectangle([x, y0, x + 1, y1], fill=junta)
+    d.rectangle([0, 27, 127, 28], fill=junta)
+    d.rectangle([0, 29, 127, 30], fill=(172, 170, 172)); d.rectangle([0, 31, 127, 32], fill=TINTA)
+    d.rectangle([0, 33, 127, 61], fill=(52, 50, 58))
     r = random.Random(5)
     for _ in range(70):
-        x, y = r.randint(0, 124), r.randint(36, 55)
-        d.rectangle([x, y, x + r.randint(1, 3), y + 1], fill=r.choice([(120, 112, 132), (78, 72, 98)]))
+        x, y = r.randint(0, 124), r.randint(36, 57)
+        d.rectangle([x, y, x + r.randint(1, 3), y + 1], fill=r.choice([(78, 76, 86), (36, 34, 44)]))
     return im
 
-PIEZAS = {'hidrante': hidrante(), 'cono': cono(), 'caja': caja(), 'tacho': tacho(),
+PIEZAS = {'bolsa': bolsa(), 'cono': cono(), 'caja': caja(), 'jeans': jeans(),
+          'logo_chico': logo(148), 'logo_grande': logo(320),
           'nube1': nube(120, 54, 1), 'nube2': nube(90, 44, 4),
           'edificios': edificios(), 'objetos': vereda_objetos(), 'vereda': vereda()}
 
