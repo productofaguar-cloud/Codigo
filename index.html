@@ -6,9 +6,10 @@
 <title>Bravo Run</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; }
+  body { overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas {
-    width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+    display: block;
     image-rendering: pixelated; touch-action: none; cursor: pointer;
   }
 </style>
@@ -52,11 +53,12 @@ const LAMIDA = [
 ];
 const VUELTA = LAMIDA.reduce((s, [, d]) => s + d, 0);
 function dibujaPortada() {
-  cielo();
   let k = t % VUELTA, i = 0;
   while (k >= LAMIDA[i][1]) k -= LAMIDA[i++][1];
   const pose = LAMIDA[i][0];
   const jadea = pose === 'jadeo' && k % 16 < 8 ? 2 : 0; // sube y baja al jadear
+  if (vertical) return portadaVertical(pose, jadea);
+  cielo();
   if (PORTADA.width) g.drawImage(PORTADA, POSE[pose] * PW, 0, PW, PH, 0, 10 + jadea, PW * 2, PH * 2);
 
   panel(288, 74, 336, record ? 186 : 162);
@@ -206,6 +208,13 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') soltar(); });
 cv.addEventListener('pointerdown', saltar);
 addEventListener('pointerup', soltar);
+addEventListener('contextmenu', e => e.preventDefault());
+let despierta = null;
+async function modoTableta() {
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) {}
+  try { if (!despierta || despierta.released) despierta = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+addEventListener('pointerup', e => { if (e.pointerType === 'touch') modoTableta(); });
 addEventListener('pointercancel', soltar);
 
 // ---------- Lógica (60 pasos por segundo) ----------
@@ -266,8 +275,57 @@ function capa(img, factor, y) {
   if (!an) return;
   for (let x = -Math.floor(dist * factor % an); x < W; x += an) g.drawImage(img, x, y);
 }
+// ---------- Pantalla vertical u horizontal ----------
+let vertical = false, mundoY = 0;
+function ajustar() {
+  const an = innerWidth || 16, al = innerHeight || 9;
+  vertical = al > an;
+  cv.width = W;
+  cv.height = vertical ? Math.max(960, Math.round(W * al / an)) : H;
+  const escala = Math.min(an / cv.width, al / cv.height);
+  cv.style.width = cv.width * escala + 'px';
+  cv.style.height = cv.height * escala + 'px';
+  g.imageSmoothingEnabled = false;
+  mundoY = vertical ? Math.round((cv.height - H) * .6) : 0; // la calle queda al alcance de la vista
+}
+addEventListener('resize', ajustar);
+ajustar();
+
+// En vertical: marca arriba, el juego al medio y la indicación abajo
+function marcoVertical() {
+  R(0, 0, W, mundoY, CIELO[0]);
+  R(0, mundoY + H - 8, W, cv.height - mundoY - H + 8, '#34323a');
+  const arriba = Math.max(24, (mundoY - 210) >> 1);
+  panel(132, arriba, 376, 180);
+  centrar(IMG.logo_grande, arriba + 26);
+  texto('r u n', W/2, arriba + 112, 4, '#fff', true, false);
+  const abajo = mundoY + H + ((cv.height - mundoY - H) >> 1);
+  texto('toca para saltar', W/2, abajo - 10, 3, '#fff', true, false);
+}
+function portadaVertical(pose, jadea) {
+  R(0, 0, W, cv.height, CIELO[7]);
+  CIELO.forEach((c, i) => R(0, i * 40, W, 40, c));
+  if (PORTADA.width) g.drawImage(PORTADA, POSE[pose] * PW, 0, PW, PH, 0, cv.height - PH * 4 + 16 + jadea * 2, PW * 4, PH * 4);
+  panel(100, 36, 440, record ? 252 : 220);
+  centrar(IMG.logo_grande, 66);
+  texto('r u n', W/2, 156, 4, '#fff', true, false);
+  R(148, 204, 344, 40, '#fff');
+  texto('toca para jugar', W/2, 217, 2, '#000', true, false);
+  if (record) texto('record ' + String(record).padStart(5, '0'), W/2, 262, 2, '#fff', true, false);
+}
+
 function dibuja() {
+  g.setTransform(1, 0, 0, 1, 0, 0);
   if (estado === 'inicio') return dibujaPortada();
+  if (vertical) marcoVertical();
+  g.translate(0, mundoY);
+  g.save();
+  g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  dibujaMundo();
+  g.restore();
+}
+
+function dibujaMundo() {
   cielo();
   for (let i = 0; i < 4; i++) {
     const x = Math.round(((i * 211 - dist * .08) % 800 + 800) % 800) - 130;
