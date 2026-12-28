@@ -169,24 +169,25 @@ let obstaculos = [];
 
 // ---------- Dificultad ----------
 const PUNTOS_POR_NIVEL = 250, NIVEL_MAX = 9;
-const velocidadDe = n => 5.8 + (n - 1) * .9;                 // de 5.8 a 13
+const velocidadDe = n => 5.8 + (n - 1) * (vertical ? .55 : .9); // hasta 13 acostado; 10.2 parado, que se ve menos calle
 function proximoObstaculo() {
   const azar = lista => lista[Math.random() * lista.length | 0];
   const avance = (nivel - 1) / (NIVEL_MAX - 1);              // 0 al empezar, 1 en el nivel máximo
-  obstaculos.push({ tipo: azar(OBSTACULOS), x: W });
+  obstaculos.push({ tipo: azar(OBSTACULOS), x: VW });
   // Desde el nivel 2 aparecen de a dos; los más anchos recién desde el 4
   const doble = nivel >= 2 && Math.random() < Math.min(.65, .15 + (nivel - 2) * .1);
   if (doble) {
     const primero = obstaculos[obstaculos.length - 1];
     const opciones = nivel >= 4 ? OBSTACULOS : OBSTACULOS.slice(0, 2);
     if (nivel < 4) primero.tipo = azar(opciones);
-    obstaculos.push({ tipo: azar(opciones), x: W + primero.tipo.w });
+    obstaculos.push({ tipo: azar(opciones), x: VW + primero.tipo.w });
   }
   // Pausa en cuadros: cada vez más corta, pero siempre alcanza para aterrizar
   espera = Math.round(66 - 16 * avance + Math.random() * (36 - 24 * avance)) + (doble ? 6 : 0);
 }
 
 function empezar() {
+  estado = 'jugando'; ajustar(); // primero la cámara, después los obstáculos
   nivel = 1; cartel = 0;
   estado = 'jugando'; dist = 0; vel = velocidadDe(1); puntos = 0; espera = 60;
   obstaculos = []; polvo = []; perro.alto = 0; perro.vy = 0; perro.impulso = 0; perro.aterriza = 0;
@@ -280,31 +281,32 @@ function capa(img, factor, y) {
   for (let x = -Math.floor(dist * factor % an); x < W; x += an) g.drawImage(img, x, y);
 }
 // ---------- Pantalla vertical u horizontal ----------
-let vertical = false, mundoY = 0;
+const VW_VERTICAL = 400; // en vertical la cámara se acerca: se ve menos ancho y todo más grande
+let vertical = false, mundoY = 0, VW = W;
 function ajustar() {
   const an = innerWidth || 16, al = innerHeight || 9;
   vertical = al > an;
-  cv.width = W;
-  cv.height = vertical ? Math.max(960, Math.round(W * al / an)) : H;
+  VW = vertical && estado !== 'inicio' ? VW_VERTICAL : W; // la portada usa el ancho completo
+  cv.width = VW;
+  cv.height = vertical ? Math.max(Math.round(VW * 1.4), Math.round(VW * al / an)) : H;
   const escala = Math.min(an / cv.width, al / cv.height);
   cv.style.width = cv.width * escala + 'px';
   cv.style.height = cv.height * escala + 'px';
   g.imageSmoothingEnabled = false;
-  mundoY = vertical ? Math.round((cv.height - H) * .6) : 0; // la calle queda al alcance de la vista
+  mundoY = vertical ? Math.round(cv.height * .76) - SUELO : 0; // la calle queda abajo, cerca de la mano
+  perro.x = vertical ? 8 : 40;
 }
 addEventListener('resize', ajustar);
-ajustar();
 
-// En vertical: marca arriba, el juego al medio y la indicación abajo
+// En vertical: marca arriba, el juego grande al medio y la indicación abajo
 function marcoVertical() {
-  R(0, 0, W, mundoY, CIELO[0]);
-  R(0, mundoY + H - 8, W, cv.height - mundoY - H + 8, '#34323a');
-  const arriba = Math.max(24, (mundoY - 210) >> 1);
-  panel(132, arriba, 376, 180);
-  centrar(IMG.logo_grande, arriba + 26);
-  texto('r u n', W/2, arriba + 112, 4, '#fff', true, false);
-  const abajo = mundoY + H + ((cv.height - mundoY - H) >> 1);
-  texto('toca para saltar', W/2, abajo - 10, 3, '#fff', true, false);
+  R(0, 0, VW, mundoY + 8, CIELO[0]);
+  R(0, mundoY + H - 8, VW, Math.max(0, cv.height - mundoY - H + 8), '#34323a');
+  const arriba = Math.max(10, (mundoY - 96) >> 1);
+  panel((VW - 304) >> 1, arriba, 304, 92);
+  centrar(IMG.logo_medio, arriba + 14);
+  texto('r u n', VW/2, arriba + 70, 2, '#fff', true, false);
+  texto('toca para saltar', VW/2, Math.min(cv.height - 34, mundoY + SUELO + 88), 2, '#fff', true, false);
 }
 function portadaVertical(pose, jadea) {
   R(0, 0, W, cv.height, CIELO[7]);
@@ -319,12 +321,13 @@ function portadaVertical(pose, jadea) {
 }
 
 function dibuja() {
+  if (vertical && cv.width !== (estado === 'inicio' ? W : VW_VERTICAL)) ajustar();
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (estado === 'inicio') return dibujaPortada();
   if (vertical) marcoVertical();
   g.translate(0, mundoY);
   g.save();
-  g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  g.beginPath(); g.rect(0, 0, VW, H); g.clip();
   dibujaMundo();
   g.restore();
 }
@@ -360,31 +363,32 @@ function dibujaMundo() {
   // Marcador en negro sobre el cielo claro
   const rec = 'record ' + String(record).padStart(5, '0');
   const pts = String(puntos).padStart(5, '0');
-  texto(pts, W - 16 - (pts.length * 6 - 1) * 3, 14, 3, '#000', false, false);
-  texto(rec, W - 124 - (rec.length * 6 - 1) * 2, 18, 2, '#55535c', false, false);
+  texto(pts, VW - 16 - (pts.length * 6 - 1) * 3, 14, 3, '#000', false, false);
+  texto(rec, VW - 124 - (rec.length * 6 - 1) * 2, 18, 2, '#55535c', false, false);
 
   texto('nivel ' + nivel, 16, 18, 2, '#000', false, false);
   if (estado === 'jugando' && cartel && cartel % 20 > 4) { // parpadea al subir de nivel
     const t = 'nivel ' + nivel, an = (t.length * 6 - 1) * 3 + 36;
-    R((W - an) >> 1, 70, an, 39, '#000');
-    texto(t, W/2, 79, 3, '#fff', true, false);
+    R((VW - an) >> 1, 70, an, 39, '#000');
+    texto(t, VW/2, 79, 3, '#fff', true, false);
   }
 
   if (estado === 'fin') {
-    panel(132, 50, 376, 120);
-    texto('fin del juego', W/2, 64, 4, '#fff', true, false);
-    texto('puntos ' + puntos, W/2, 108, 2, '#fff', true, false);
+    panel((VW - 376) >> 1, 50, 376, 120);
+    texto('fin del juego', VW/2, 64, 4, '#fff', true, false);
+    texto('puntos ' + puntos, VW/2, 108, 2, '#fff', true, false);
     boton('continuar', 134);
   }
 }
 
-function centrar(img, y) { if (img.width) g.drawImage(img, (W - img.width) >> 1, y); }
+function centrar(img, y) { if (img.width) g.drawImage(img, (VW - img.width) >> 1, y); }
 function panel(x, y, w, h) { R(x, y, w, h, '#000'); R(x + 4, y + 4, w - 8, 1, '#555'); R(x + 4, y + h - 5, w - 8, 1, '#555'); }
-function boton(t, y, cx = W/2) { // botón blanco con letras negras
+function boton(t, y, cx = VW/2) { // botón blanco con letras negras
   const w = t.length * 6 + 27;
   R(Math.round(cx - w / 2), y, w, 23, '#fff');
   texto(t, cx, y + 8, 1, '#000', true, false);
 }
+ajustar();
 let previo = performance.now(), resto = 0;
 function ciclo(ahora) {
   resto += Math.min(100, ahora - previo); previo = ahora;
