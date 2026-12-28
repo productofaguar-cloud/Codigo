@@ -8,21 +8,19 @@
   html, body { margin: 0; height: 100%; background: #000; }
   body { display: flex; align-items: center; justify-content: center; }
   canvas {
-    width: min(100vw, 160vh); aspect-ratio: 16 / 10;
+    width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
     image-rendering: pixelated; touch-action: none; cursor: pointer;
   }
 </style>
 </head>
 <body>
-<canvas id="juego" width="640" height="400"></canvas>
+<canvas id="juego" width="640" height="360"></canvas>
 <script>
 'use strict';
 const cv = document.getElementById('juego');
 const g = cv.getContext('2d');
 g.imageSmoothingEnabled = false;
 const W = 640, H = 360, SUELO = 302; // 1 unidad = 1 píxel, igual que el perro
-const TAPA = 58;    // alto del encabezado
-const MUNDO_Y = 40; // el mundo se dibuja corrido hacia abajo
 
 // ---------- El perro ----------
 // <sprites> generado por herramientas/sprites.py
@@ -83,7 +81,6 @@ const PIEZAS = {
   cono: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAA+CAYAAABtCJj3AAABr0lEQVR42u2avU7DMBDHbVPxAG0eoBNIFRMLZWcpj8GD8RjwCDAhBlSpTDxAqJiRUJnSpG0a2+e/61zON7VR7LvkfvdlRSuQnJ9NNz73//59aYReo5jLCL3hxWVxcK0sy+3v9TdWH3sPmBT8U9dkD1D4V0qpoqivjyc5BrAPEMIyIg6yB2z8twkyDkwqfFB7ZIRc8WmmUiRGcj2AagVC99IIpeufd6c1ry9vO//vFw/B80EwQq7Gt8nT82MahJD4hO4pO4364jO/vYZjJM8DMfgP2VtuDISkT2QcmL7gQ9VBPhea39yR1jXPiJIh5DO82LrS0O5UThCfgn+KLnlpNIT/GMO+DA+ckn9fnbJiAMX/sVpAiQPt40pk/7M/H1NnZTkIId8+sjsdtgdSpE9fG2TEQAz+204oKHFg+oyPiy3sEdK2p47ZfbqMl9WnCccK2jCDuE/822wadhqNyb+tK3XtTg0HfLps0xwMb5MqKxmOxjdt1k3jYzOPks9VXT9G+8bPZlc7Ny+XH0mM7Cpy40ld4PKnBqnl4Hg9FTJiPcA+C2mudaAqZqar1+ZQif8B/yGIsmIgrbMAAAAASUVORK5CYII=',
   caja: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEQAAAA0CAYAAAAzMZ5zAAABqklEQVR42u2bwUrDQBCGJzVIjhFPQguGnNKDLyKefUbP4ot4aE+lBQVPYqA9SKHooWyYLBmzk4a42/wDpVuyCZmv/8zuDElERHR5cftDMNofNlEEGHWLzWA6S0YN4v3tuw6EiGg+v2ucvFi8BudgWZbKM46CmCBI6gYgUg4ZylbrpWp+nhVQCEJmzCEzdAhAIX0qJMT9BhRybjlkKEvTVDV/tz1u3VHc2SGzP2wiYGDlv/lhlDKdJcEXeZrCbrdNKhhIqlhlAARAAARAAARAAARAzqDafX55OqnbJTWXfeugTVxh/OWUC4w8K6oPB9H1mt6EzGq9VDlhz/UNQCcgD/ePIhgNIDPP50azs0KaoJySI2w4HKykKvsPkMZERJ9fH9W3GXuzyjRBkXKIS4i1KUwDoPMq03ZDfeSGPCuqBNwWYk3H+Pj66qZxPJhCjDMSJOkYX3Uk+bsC5+dxlWjCJu5DHa65xTjt4pydW2xg9rX4fXEoGnUQEaGnip4qahkAARAAARAAARAAAZAgLA55iw6F/JdCQjfN82Xm2TIRiHlvZPQhM+Znzbjvv04S9Qc1oJOJAAAAAElFTkSuQmCC',
   jeans: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADwAAAA6CAYAAADspTpvAAACLUlEQVR42mNgGGGAEZ8kG7PC/6HuwV9/H6D4kWk4exabPxgJKcronDRkPTujPA8jppmGq2fR3Q/zFyMuD8MUGxmoYRh07sKtQeGhR/ceEKVu28w+eCyzDJbYcHozj2i1+0SSyLaHaaRVS6MeHu6AYB4eLAUU3TyMDgrk1sHZEx4FUU9MToBovfseQeg+h3NwsaIDRuQ1LYdTPYyt8cGEr+2JrHi4tLQYh3tbGj0SGYezR7H1lhhHQqxi9TCyZ5W01YasR+9dvYXX00zDybPo7seWYlmwKZZT0sLSM7k2KDz04d0rgmqEJAUY3j3/MNq0HPXwqIdHSm9psBRQA9Zb2lYjBWd7tTwbULFjfQZwMauiCyR7mHG41cOEGh9M6ILIiodjS2vEtaWZiFE0FAGuyGMiNmSGi6fx9od9MsuGrGe3TO/CGolMw9Gz6O5H9hfWQgumWEcPs9d05dLgaJQ8e3CHKHXntq9DieXRtvSoh0c9PIw7D4OlgKJ7bwkGeuxOwdklh8wGVGxZ3Du4WNQiIdJ6S8OxHsbV+MDZlkZWPJxaWgSXLQ23XtOw7R4S7A+PhL4w3MPIntWzdxmyHr10cA/hAYDh4ll09+NKsYwwCZhiJTXMHtK9W4OjAfLu1ROi1D25fgNnLI+2pUc9POrhYdZ5GCwF1ID1llZl/IGzw2awDKjYnjoJuJhL0wuyPMw4nOphYhofTMiCyIqHa0trxLWlmYhRNFw8y8DAwAAA6Z9B38Hm7dcAAAAASUVORK5CYII=',
-  logo_chico: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJQAAAAcCAYAAACH35ZhAAACOElEQVR42u1b264DIQhcNv7/L3NeTpPG6DrcVLby2KhFHG5DS9eXMDMTEV0vEmbm0Zq33XmlUMv4mQ2MAOiAK07K6GGyGLgFpJHurT1vcKotIlTPszMYttZdqnPmu+8mt0ea2AVM9C/RADwyANTI+LsCrgaT5C7InTI72jJAoUbbzbgSMLWc4kSlRRFqR1BJ9NAU60cCujyvNHPkxwD1AYUm+kj2rADf4aQWprxo43mlywOSvYVm10oeD4rwRhJuSVJnISlfM8JCmgaUdH1apyVuURuV2QjeaV4oLdjr9a27SJ2xt/777NGZmk4deQfke+szypVQiIiszUEEjeDZffb4P1RPC9CfbDM6JyWgPABQg3KUChAAoLp5UhneBO3TWuSc+5cLV7SemhmZMpUAMKCyg0pSkFtAJR1LWR9Mm+48HA695x3l+W+LcrMfM5pCsTYToTVUz4h1nfJGgFlmoZJ6bSYtMw1QGmVboMrwU+MnHXtgyhKVvaJT6773rFwcFWKtziCNMB4URcbIg35/ma2U1rhoNPACaqsg1RSpK8C3CpjMzPdK1M/6LZaHEbWRyYsDigCeVD9kilBme4tHoa4hHyUpq15jSXPofSXrLfbz3Ns6q6CbM9IA1lmVV1rugSQ6IvXYezSF9+aJT58tGQ5HdGDS+VP0P120HbGVskDoCYluT3ZtEsVSdEd5sScQNR2l11+vNA2DhK2X3s0CHs1Zy9KYpg3XPKLUe6OdQ7IHderoYbPkrD/k7JwBXiNnAAAAAABJRU5ErkJggg==',
   logo_grande: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAA8CAYAAAAXB2OkAAAFV0lEQVR42u2d267jIAxFm4j//+XMU6WjTNIAsY0vaz9XxfFlY4OB7XOD4ziObdu2D0iH4ziO3t/iAyAztqcgIQBqEN2w4+AXoAIB4vCQHmQIsqKhAkhPanyIEKTNAM8OjtPHIr4ZO80SKz4BUhLg17kpj/0Tn6RNZogQnwApCRBnr0N8ECEoR4CUPTHJz0r/kCDIhCZBfiA/8f0dDz8BWbBDfpDfecwvpMbFt4B7AlxRGgEf5HdHepI2xT+A+xJYyslZ89Eji9W7u5TCIF0GKO3IBIZ/3a3eUQYgVQkMCepDgpCe1vc0yQ+fAGUIEIf3V/r22qN3LDJEEJ4AIakapS92BuB/NMvAJmNYU/pyqgeARQQIGebNzsgqQfgSeBUR9TTcAluS0vYFJj3gMgNc3dP1dPUWIEMDQLUE/hKOl6CRlMMzmVYhKSY04LIEruColNoQNwBdBMhsnYNsPBEU/gRCEeDXabM5buSsRVv2EVvTVgOyoPU6MCWPHvH06jbaZRNv5JTYGFv1dIPmVWJS3/CmJW2FXrUm3ZL3unkjEOlblrVubZY+SjczRu9/W3cWjOr8SZZfb/JIy/VGp5q6fcs3PTKVfBbzOI6D0kzeES1PrHiZ9GZlvvNBCZLR0OPTf0rGlJT8PTK1USeiFF5bBkcvOSyC1sJHRyeFq9//DdBVcSWZ+WvrdHTC6EHZh9G9ZYE9JOhN3ijZ6opLZM9j3hGd97s4vUwmGuRXmgAjZYIeycZryeMxUL1OOB78anbSl7J1aQL0uBa4Yh3tasye0szTrnQU8tNcRoqW/b1ZP5WSYf8A8BCwPTuWFs48kw1YrU+yqRZTpxAgCJMxRMpSope/0m09UuQnbY/dgzFAjEzQE2H0ZJ1WywkVlgCyyrlrBgMgE9QgPU9tLtjPbkLRkKt0CQyR6+mryrnriJfIVvH7nu/cUWLtmTurHS2+a2aMFac0POjB63JCe/vh1sq3TI/B+8B8cmhvp4uy+9GKCc+zTlsWo3FML35QjmxqVLB1hOw8egXRUCyIFmBau78R7zlk0n9nnxZNYLLAnJNM7xFALrXNW/6ukK9lU/roBaNZMs1sxD9rlyzZH+WvDVK2wVRp18iC3huGyf6oWCDAAWX1vmtS0Tlp4SDrz5r9jci2Z1aEdxktTzZECeA32Z9F+RuV5IfeyehoXcoyuZU5CfKUDVoa64r03oyveXDdA/lVK0vpgNAn56/9uQ3GOBOg5Bsnv8ild9XNKe/vu3zlK0eA0tcArSa+iNlflcxPcxxP70RHm+T/yrdHcaaoAefpDKTmc5Wz41H2+vyGuzF6bgj3HMNnGZvXgLNQYKVy9FdT8So7We7QW9s6yrX33r7tbYl99eD7L3n36MaoDKmNEw07/nLk3vYk7axFY9f4qgSU+t5IpbuWjSXL8W3bNl6FK0B+Z0ccdfBI64wzSw4z1cBVtiK1s33+b+sOhbtv8LKcc9c4PyNf03I0tvL9lr7oxOY5T80111HSfiove7LkX6QsqdORXtAr+UYy/qZhnMylYyT5JS4TyLDLvEI2zbG+/y1FgjNLBL3fN5tdPxGulO7LlcArLnDtGbN3AVjrRERvSZeV/CQ3xSzIb8Xk6S1WJWTcNRTo+eiZ5wxxdHF9ZXl3HpPMT3esOx1Lj6dhS8/vmqgciPccDKtmQC+Nq9JyWNh6VmbrCx+02nqsmvetNy88yCi6SBtxwV26RcKaBFfd6uK9gdlj07fmd2gTt4cYUMkkP8WxgsjfEtDKnjLvLS7WSwBaE1D2a/29yEmLxOe6ezxjUM/I4C2r9zBhaZGs5HdYVjaR5fwHwvKwKtvvVnYAAAAASUVORK5CYII=',
   nube1: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAA2CAYAAAAMNl3OAAABiUlEQVR42u2bMXLCMBBFvZrcJQU3SMFdkg4OhLtwFxfcgILTkNYRHksylu2/fq8WzEjPf3flgaYBAAAAAAAAAAAAAAAAAAAAOczrxi6X32fpZ87nH0OwM6neZZt3qafTd/I72vbqVrZ5lJsjtVS2qmRTSGEO70gtka0m2pSl1pTrRbJtSW5pv6wpNiVaRbKtLXZJSTXSvPXhzJBbV/Lasm0uWWMbi9crio0Fj+1h7CFYWrTVkLrWQKSS+FhyaWBmFzxlKBra2N7kpoa0d0KTK9qW6Jtte9213Nz+PaXsp0Sb96FIQXLJuZbey7MEI3b5QW2ue7kh11dfj9cEjkmXnPAF0utH8tDcRIKdE0iv7xSH1MsM0KPvMkxt3qAxcAXk+pb8Ivh+f3BSogy5C7kLQU8u16Qd8JF6Ig6HT05JMLnZCaZc68odTHDX3Zrj8QvJgnTdLS/BQwtBT+4/wR7/WbdX+i5fpMavLONyDdtObhzUMDX6sN2y3KfoN1mgUZazEkxP1pcLAOr8AdwV3CCmmgi/AAAAAElFTkSuQmCC',
   nube2: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFoAAAAsCAYAAADl06/eAAABT0lEQVR42u3asZHCMBCFYa2HXgjcwQX0wmVQkJ0dvTigA4Kr5i5ixmhsJHvXkiz+FwPDfHqshG3nCCGEEEJIRZGSv1zX/fwtfc/1+i1Ab4S7B3TZA+7lcg5+Rt/fikaXUpFjcNei51gEKQlYg1s6utSMrFkEa3DJjZwD2KL5SxdDPq3FucAlNW7JyNrFeAcu1oCh7BlYAy7gbgPuY4sG+R1g39+qBw6Bj7Glhg2sVOwxdAOybcZGY8MDMzZNmlCbQbZpdQNLpkbTZvtW0+gN83j8zkPT5gSjw/IWEok8ddDmBNAgJ4L2hzhZtxEOwz08OsC2O21wvEuU54WlQ2hl2vaIlqLJ0Y1mjOiRJxs9DHd3On2BrYi/Ec42euqFZD3yC3SpT2HWsBE6N3Ery/8r7o8REtdkv7jN2p8CWWY0Oy64yKQfF1GNZmbbIRNSX/4BVsWzJRpJJE4AAAAASUVORK5CYII=',
@@ -143,32 +140,12 @@ function levantaPolvo() {
     polvo.push({ x: perro.x + 16 + Math.random() * 68, y: SUELO, vx: -2 - Math.random() * 2, vy: -Math.random() * 1.6, vida: 14 + i });
 }
 
-// Menú igual al de la web
-const WEB = 'https://www.bravojeans.com.ar/';
-const MENU = [
-  ['todos los productos', WEB + 'productos1/'], ['packs', WEB + 'packs/'], ['giftcards', WEB + 'productos1/gift-card/'],
-  ['ultima chance', WEB + 'sale/'], ['mayoristas', 'https://mayorista.bravojeans.com.ar/formulario-mayorista']
-];
-const SEPARA = 28;
-let mx = (W - MENU.reduce((s, [n]) => s + n.length * 6 - 1, 0) - SEPARA * (MENU.length - 1)) >> 1;
-const ZONAS = MENU.map(([nombre, url]) => {
-  const zona = { nombre, url, x: mx, w: nombre.length * 6 - 1 };
-  mx += zona.w + SEPARA;
-  return zona;
-});
-
 addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) saltar(); }
   else if (e.code === 'KeyM') mudo = !mudo;
 });
 addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') soltar(); });
-cv.addEventListener('pointerdown', e => {
-  const r = cv.getBoundingClientRect();
-  const x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * cv.height / r.height;
-  if (y >= TAPA || estado === 'jugando') return saltar(); // durante la partida el menú no se abre
-  const item = y >= 34 && ZONAS.find(z => x > z.x - 10 && x < z.x + z.w + 10);
-  if (item) window.open(item.url, '_blank', 'noopener');
-});
+cv.addEventListener('pointerdown', saltar);
 addEventListener('pointerup', soltar);
 addEventListener('pointercancel', soltar);
 
@@ -229,8 +206,6 @@ function capa(img, factor, y) {
   for (let x = -Math.floor(dist * factor % an); x < W; x += an) g.drawImage(img, x, y);
 }
 function dibuja() {
-  g.save();
-  g.translate(0, MUNDO_Y);
   cielo();
   for (let i = 0; i < 4; i++) {
     const x = Math.round(((i * 211 - dist * .08) % 800 + 800) % 800) - 130;
@@ -261,8 +236,11 @@ function dibuja() {
     R(Math.round(p.x), Math.round(p.y), l, l, '#eeead6');
   }
 
-  g.restore();
-  encabezado();
+  // Marcador en negro sobre el cielo claro
+  const rec = 'record ' + String(record).padStart(5, '0');
+  const pts = String(puntos).padStart(5, '0');
+  texto(pts, W - 16 - (pts.length * 6 - 1) * 3, 14, 3, '#000', false, false);
+  texto(rec, W - 124 - (rec.length * 6 - 1) * 2, 18, 2, '#55535c', false, false);
 
   if (estado === 'inicio') {
     panel(132, 76, 376, 150);
@@ -284,16 +262,6 @@ function boton(t, y) { // botón blanco con letras negras
   R((W - w) >> 1, y, w, 23, '#fff');
   texto(t, W/2, y + 8, 1, '#000', true, false);
 }
-// Encabezado negro como el de la web: puntos, logo, récord y menú
-function encabezado() {
-  R(0, 0, W, TAPA, '#000');
-  centrar(IMG.logo_chico, 7);
-  texto('puntos ' + String(puntos).padStart(5, '0'), 20, 15, 1, '#fff', false, false);
-  const rec = 'record ' + String(record).padStart(5, '0');
-  texto(rec, W - 20 - (rec.length * 6 - 1), 15, 1, '#fff', false, false);
-  for (const z of ZONAS) texto(z.nombre, z.x, 43, 1, '#fff', false, false);
-}
-
 let previo = performance.now(), resto = 0;
 function ciclo(ahora) {
   resto += Math.min(100, ahora - previo); previo = ahora;

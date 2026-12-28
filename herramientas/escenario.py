@@ -188,7 +188,7 @@ def vereda():
     return im
 
 PIEZAS = {'bolsa': bolsa(), 'cono': cono(), 'caja': caja(), 'jeans': jeans(),
-          'logo_chico': logo(148), 'logo_grande': logo(320),
+          'logo_grande': logo(320),
           'nube1': nube(120, 54, 1), 'nube2': nube(90, 44, 4),
           'edificios': edificios(), 'objetos': vereda_objetos(), 'vereda': vereda()}
 
