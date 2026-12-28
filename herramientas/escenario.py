@@ -142,7 +142,7 @@ def edificios():
                       fill=tono, outline=LEJOS)
         d.line([(v0 + 6, alto - 108), (v1 - 6, alto - 108)], fill=LEJOS, width=2)
         x += w
-    return bruma(im, .2)
+    return bruma(im, .55)
 
 def vereda_objetos():
     """Árboles, farol y banco, entre los locales y la vereda."""
@@ -169,7 +169,7 @@ def vereda_objetos():
         for y in (piso - 74, piso - 58, piso - 34):
             pieza(d, (x, y, x + 130, y + 12), madera, osc, luz, LEJOS, r=3)
     arbol(20, 3); farol(300); banco(450); arbol(660, 8); farol(940)
-    return im
+    return bruma(im, .48)
 
 def vereda():
     im, d = lienzo(128, 62)
@@ -191,6 +191,15 @@ PIEZAS = {'bolsa': bolsa(), 'cono': cono(), 'caja': caja(), 'jeans': jeans(),
           'logo_grande': logo(320), 'logo_medio': logo(264),
           'nube1': nube(120, 54, 1), 'nube2': nube(90, 44, 4),
           'edificios': edificios(), 'objetos': vereda_objetos(), 'vereda': vereda()}
+
+def resalte(im):
+    """Borde blanco de 2 px alrededor de un obstáculo, para despegarlo del fondo."""
+    grande = Image.new('RGBA', (im.width + 4, im.height + 4))
+    grande.paste(im, (2, 2))
+    return contorno(grande, BLANCO)
+
+for _nombre in ('bolsa', 'cono', 'caja', 'jeans'):
+    PIEZAS[_nombre] = resalte(PIEZAS[_nombre])
 
 def main():
     lineas = []
